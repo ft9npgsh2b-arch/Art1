@@ -1,49 +1,38 @@
 <!DOCTYPE html>
 <!--
   index.html — «скелет» сайта.
-  HTML описывает ЧТО есть на странице (заголовки, формы, таблицы).
-  Как это выглядит — в css/style.css, как это работает — в js/app.js.
+  Сайт разбит на вкладки: сверху ряд кнопок (tablist), под ним панели (tabpanel).
+  Видна только одна панель — какая именно, решает js/app.js.
+  Нормы — польские: PN-HD 60364, PN-EN 60445, N SEP-E-002, PN-EN 50110-1.
 -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <!-- Эта строка делает сайт удобным на телефоне -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Бесплатные онлайн-калькуляторы и справочник для электриков: закон Ома, сечение кабеля, падение напряжения, цвета проводов.">
+  <meta name="description" content="Калькуляторы для электриков по польским нормам PN-HD 60364: закон Ома, подбор автомата, сечение кабеля, потеря напряжения, маркировка проводов, безопасность.">
   <title>Электрик-Помощник — калькуляторы и справочник</title>
-  <meta name="claude:search" content="Сайт-помощник для электриков с четырьмя калькуляторами: закон Ома, ток по мощности с подбором автомата, сечение медного кабеля по ПУЭ и падение напряжения в линии. Есть справочник цветов проводов и правила безопасности. Светлые карточки с жёлтыми акцентами, тёмная шапка с меню.">
+  <meta name="claude:search" content="Тёмный сайт с зелёными надписями для электриков, работающих по польским нормам PN-HD 60364. Шесть вкладок: закон Ома, ток нагрузки и автомат, подбор кабеля по способу прокладки, потеря напряжения, маркировка проводов по PN-EN 60445 и правила безопасности с требованиями SEP. Калькуляторы считают прямо в браузере.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-  <!-- ===== Шапка сайта с меню ===== -->
-  <header class="header">
-    <div class="container header__inner">
-      <a href="#" class="logo">⚡ Электрик-Помощник</a>
-      <nav class="nav">
-        <a href="#ohm">Закон Ома</a>
-        <a href="#power">Ток по мощности</a>
-        <a href="#cable">Сечение кабеля</a>
-        <a href="#drop">Падение напряжения</a>
-        <a href="#colors">Цвета проводов</a>
-        <a href="#safety">Безопасность</a>
-      </nav>
-    </div>
-  </header>
+  <!-- ===== Ряд вкладок. data-tab связывает кнопку с панелью по её id ===== -->
+  <nav class="tabs" role="tablist" aria-label="Разделы">
+    <button role="tab" data-tab="ohm">Ом и мощность</button>
+    <button role="tab" data-tab="load">Нагрузка и автомат</button>
+    <button role="tab" data-tab="cable">Подбор кабеля</button>
+    <button role="tab" data-tab="drop">Потеря напряжения</button>
+    <button role="tab" data-tab="colors">Маркировка проводов</button>
+    <button role="tab" data-tab="safety">Безопасность и нормы</button>
+  </nav>
 
   <main class="container">
 
-    <!-- ===== Приветственный блок ===== -->
-    <section class="hero">
-      <h1>Калькуляторы и справочник для электриков</h1>
-      <p>Быстрые расчёты прямо на объекте — с телефона или компьютера. Бесплатно и без регистрации.</p>
-    </section>
-
-    <!-- ===== Калькулятор 1: Закон Ома ===== -->
-    <section id="ohm" class="card">
-      <h2>Закон Ома</h2>
-      <p class="hint">Введите <b>любые две</b> величины — остальные посчитаются сами.</p>
-      <div class="formula">U = I × R &nbsp;&nbsp;|&nbsp;&nbsp; P = U × I</div>
+    <!-- ===== Вкладка 1: Закон Ома ===== -->
+    <section id="ohm" class="panel" role="tabpanel">
+      <h2>Ом и мощность</h2>
+      <p class="hint">Введите <b>любые две</b> величины, остальные посчитаются сами.</p>
+      <div class="formula">U = I × R &nbsp;|&nbsp; P = U × I</div>
       <form id="ohm-form" class="grid">
         <label>Напряжение U, В <input type="number" step="any" min="0" name="u"></label>
         <label>Ток I, А <input type="number" step="any" min="0" name="i"></label>
@@ -57,11 +46,11 @@
       <div id="ohm-result" class="result" aria-live="polite"></div>
     </section>
 
-    <!-- ===== Калькулятор 2: Ток по мощности ===== -->
-    <section id="power" class="card">
-      <h2>Ток по мощности нагрузки</h2>
-      <p class="hint">Узнайте, какой ток потребляет прибор, и подберите автомат.</p>
-      <form id="power-form" class="grid">
+    <!-- ===== Вкладка 2: Ток нагрузки и автомат ===== -->
+    <section id="load" class="panel" role="tabpanel">
+      <h2>Нагрузка и автомат</h2>
+      <p class="hint">Ток прибора по мощности и номинал автомата (характеристика B — стандарт для жилья в Польше).</p>
+      <form id="load-form" class="grid">
         <label>Мощность, Вт <input type="number" step="any" min="0" name="p" required></label>
         <label>Сеть
           <select name="phase">
@@ -74,19 +63,28 @@
         </label>
         <div class="buttons"><button type="submit">Рассчитать</button></div>
       </form>
-      <div id="power-result" class="result" aria-live="polite"></div>
+      <div id="load-result" class="result" aria-live="polite"></div>
     </section>
 
-    <!-- ===== Калькулятор 3: Сечение кабеля ===== -->
-    <section id="cable" class="card">
-      <h2>Сечение медного кабеля по току</h2>
-      <p class="hint">По таблице 1.3.4 ПУЭ (медь, резиновая/ПВХ изоляция).</p>
+    <!-- ===== Вкладка 3: Подбор кабеля ===== -->
+    <section id="cable" class="panel" role="tabpanel">
+      <h2>Подбор кабеля</h2>
+      <p class="hint">Медь, изоляция ПВХ, 30 °C. Допустимый ток I<sub>z</sub> по PN-HD 60364-5-52 (табл. B.52.2 и B.52.4).
+        Проверка защиты по PN-HD 60364-4-43: I<sub>B</sub> ≤ I<sub>n</sub> ≤ I<sub>z</sub>.</p>
       <form id="cable-form" class="grid">
-        <label>Ток нагрузки, А <input type="number" step="any" min="0" name="i" required></label>
+        <label><span>Ток нагрузки I<sub>B</sub>, А</span> <input type="number" step="any" min="0" name="i" required></label>
         <label>Способ прокладки
           <select name="method">
-            <option value="open">Открыто</option>
-            <option value="pipe">В трубе (2 одножильных провода)</option>
+            <option value="A1">A1: в трубе в утеплённой стене</option>
+            <option value="B1">B1: провода в трубе/канале на стене</option>
+            <option value="B2">B2: кабель в трубе/канале на стене</option>
+            <option value="C" selected>C: кабель на стене или под штукатуркой</option>
+          </select>
+        </label>
+        <label>Сеть
+          <select name="phase">
+            <option value="2">Однофазная (2 нагруженные жилы)</option>
+            <option value="3">Трёхфазная (3 нагруженные жилы)</option>
           </select>
         </label>
         <div class="buttons"><button type="submit">Подобрать</button></div>
@@ -94,18 +92,20 @@
       <div id="cable-result" class="result" aria-live="polite"></div>
     </section>
 
-    <!-- ===== Калькулятор 4: Падение напряжения ===== -->
-    <section id="drop" class="card">
-      <h2>Падение напряжения в линии</h2>
-      <p class="hint">Для длинных линий: по нормам потеря не должна превышать ~5%.</p>
+    <!-- ===== Вкладка 4: Потеря напряжения ===== -->
+    <section id="drop" class="panel" role="tabpanel">
+      <h2>Потеря напряжения</h2>
+      <p class="hint">Рекомендация N SEP-E-002: от счётчика до прибора не больше <b>3%</b>.</p>
+      <div class="formula">1 фаза: ΔU% = 200·L·I·cos φ / (γ·S·U) &nbsp;|&nbsp; 3 фазы: ΔU% = 100·√3·L·I·cos φ / (γ·S·U)</div>
       <form id="drop-form" class="grid">
-        <label>Длина линии (в одну сторону), м <input type="number" step="any" min="0" name="l" required></label>
-        <label>Ток, А <input type="number" step="any" min="0" name="i" required></label>
-        <label>Сечение жилы, мм² <input type="number" step="any" min="0.1" name="s" required></label>
+        <label>Длина линии (в одну сторону) L, м <input type="number" step="any" min="0" name="l" required></label>
+        <label>Ток I, А <input type="number" step="any" min="0" name="i" required></label>
+        <label>Сечение жилы S, мм² <input type="number" step="any" min="0.1" name="s" required></label>
+        <label>cos φ <input type="number" step="0.01" min="0.1" max="1" name="cos" value="1" required></label>
         <label>Материал
           <select name="metal">
-            <option value="0.0175">Медь</option>
-            <option value="0.028">Алюминий</option>
+            <option value="56">Медь (γ = 56)</option>
+            <option value="34">Алюминий (γ = 34)</option>
           </select>
         </label>
         <label>Сеть
@@ -119,44 +119,54 @@
       <div id="drop-result" class="result" aria-live="polite"></div>
     </section>
 
-    <!-- ===== Справочник: цвета проводов ===== -->
-    <section id="colors" class="card">
-      <h2>Цветовая маркировка проводов</h2>
-      <p class="hint">По ГОСТ Р 50462 (соответствует международному стандарту IEC 60446).</p>
+    <!-- ===== Вкладка 5: Маркировка проводов ===== -->
+    <section id="colors" class="panel" role="tabpanel">
+      <h2>Маркировка проводов</h2>
+      <p class="hint">По PN-EN 60445. Старые польские проводки (до ~2004 г.) могут иметь другие цвета: например, ноль/PEN бывал жёлто-зелёным.</p>
       <table>
         <thead><tr><th>Цвет</th><th>Назначение</th><th>Обозначение</th></tr></thead>
         <tbody>
           <tr><td><span class="wire" style="background:#7b4a2a"></span>Коричневый</td><td>Фаза</td><td>L / L1</td></tr>
           <tr><td><span class="wire" style="background:#111"></span>Чёрный</td><td>Фаза</td><td>L2</td></tr>
           <tr><td><span class="wire" style="background:#888"></span>Серый</td><td>Фаза</td><td>L3</td></tr>
-          <tr><td><span class="wire" style="background:#2f7fd8"></span>Синий / голубой</td><td>Рабочий ноль</td><td>N</td></tr>
-          <tr><td><span class="wire wire--pe"></span>Жёлто-зелёный</td><td>Защитное заземление</td><td>PE</td></tr>
+          <tr><td><span class="wire" style="background:#2f7fd8"></span>Синий</td><td>Нейтраль</td><td>N</td></tr>
+          <tr><td><span class="wire wire--pe"></span>Жёлто-зелёный</td><td>Защитный проводник</td><td>PE</td></tr>
+          <tr><td><span class="wire wire--pen"></span>Жёлто-зелёный + синие концы</td><td>Совмещённый N и PE (система TN-C)</td><td>PEN</td></tr>
         </tbody>
       </table>
-      <p class="warning">⚠ Цвет — подсказка, а не гарантия! Всегда проверяйте фазу индикатором или мультиметром.</p>
+      <p class="warning">⚠ Цвет — подсказка, а не гарантия! Всегда проверяйте отсутствие напряжения тестером.</p>
     </section>
 
-    <!-- ===== Безопасность ===== -->
-    <section id="safety" class="card">
-      <h2>5 правил безопасности перед работой</h2>
+    <!-- ===== Вкладка 6: Безопасность и польские нормы ===== -->
+    <section id="safety" class="panel" role="tabpanel">
+      <h2>Безопасность и нормы</h2>
+
+      <h3>5 правил перед работой (PN-EN 50110-1)</h3>
       <ol class="rules">
-        <li><b>Отключите</b> напряжение — автомат или рубильник.</li>
-        <li><b>Исключите</b> ошибочное включение: повесьте плакат «Не включать! Работают люди», заблокируйте автомат.</li>
-        <li><b>Проверьте</b> отсутствие напряжения указателем (сначала проверьте сам указатель на заведомо рабочей сети).</li>
-        <li><b>Заземлите</b> и закоротите токоведущие части, если это требуется.</li>
-        <li><b>Оградите</b> рабочее место и соседние части под напряжением.</li>
+        <li><b>Отключите</b> напряжение со всех сторон.</li>
+        <li><b>Заблокируйте</b> от повторного включения и повесьте табличку «Nie załączać! Pracują ludzie».</li>
+        <li><b>Проверьте</b> отсутствие напряжения исправным указателем.</li>
+        <li><b>Заземлите и закоротите</b> токоведущие части, если требуется.</li>
+        <li><b>Оградите</b> соседние части, находящиеся под напряжением.</li>
       </ol>
+
+      <h3>Что требует закон в Польше</h3>
+      <ul class="rules">
+        <li><b>Удостоверение SEP.</b> Для работы с установками нужно świadectwo kwalifikacyjne: группа G1, категория <b>E</b> (эксплуатация) или <b>D</b> (надзор). Основание: Prawo energetyczne, art. 54.</li>
+        <li><b>УЗО 30 мА</b> (wyłącznik różnicowoprądowy) обязательно для розеток до 32 А и для ванных (PN-HD 60364-4-41 и 60364-7-701).</li>
+        <li><b>Проверка проводки</b> в здании — не реже одного раза в 5 лет, с замерами сопротивления изоляции и эффективности защиты (Prawo budowlane, art. 62).</li>
+        <li><b>Новые здания</b> — только система с отдельным защитным проводником PE (TN-S или TT), требование rozporządzenia w sprawie warunków technicznych, jakim powinny odpowiadać budynki.</li>
+      </ul>
+
+      <p class="warning">Экстренные номера в Польше: <b>112</b> — общий, <b>999</b> — скорая помощь, <b>991</b> — аварийная служба энергосети.</p>
     </section>
 
   </main>
 
   <footer class="footer">
-    <div class="container">
-      <p>Расчёты носят справочный характер. Окончательный выбор оборудования делайте по ПУЭ и проекту.</p>
-    </div>
+    <p>Расчёты носят справочный характер. Окончательный выбор оборудования — по действующим нормам PN-HD 60364 и проекту.</p>
   </footer>
 
-  <!-- Скрипт подключаем в самом конце, чтобы страница уже была загружена -->
   <script src="js/app.js"></script>
 </body>
 </html>
