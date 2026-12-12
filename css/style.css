@@ -24,21 +24,21 @@
   color-scheme: dark;
 }
 :root.light {
-  --bg: #eef1fb;
-  --panel: rgba(255, 255, 255, 0.86);
-  --field: #ffffff;
-  --line: rgba(0, 130, 180, 0.35);
-  --text: #0c5a37;
-  --strong: #06241a;
-  --head: #00894a;
-  --muted: #3d7a5c;
-  --cyan: #0089b8;
-  --pink: #c4129e;
-  --bad: #d3123f;
-  --ok: #00894a;
-  --warn: #9a6a00;
-  --topbar: rgba(238, 241, 251, 0.85);
-  --glow-k: 0.55;
+  --bg: #f2f4f8;
+  --panel: rgba(255, 255, 255, 0.92);
+  --field: #f8fafc;
+  --line: rgba(30, 41, 59, 0.14);
+  --text: #24423a;
+  --strong: #1e293b;
+  --head: #15803d;
+  --muted: #5b6b66;
+  --cyan: #0e7490;
+  --pink: #9d4edd;
+  --bad: #c2410c;
+  --ok: #15803d;
+  --warn: #92600a;
+  --topbar: rgba(242, 244, 248, 0.9);
+  --glow-k: 0.3;
   color-scheme: light;
 }
 
@@ -68,9 +68,7 @@ body {
   flex: 1;
   margin: 0;
   font-size: 1.3rem; font-weight: 800;
-  color: var(--strong);
-  /* хроматическая аберрация — «сбой» неонового экрана */
-  text-shadow: -1.5px 0 var(--pink), 1.5px 0 var(--cyan), 0 0 14px color-mix(in srgb, var(--cyan) 50%, transparent);
+  color: #fff;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .icon-btn {
@@ -117,16 +115,26 @@ body {
   display: flex; align-items: flex-end;
   padding: 0 16px 8px;
   margin-bottom: 10px;
+  --meander: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='12'%3E%3Cpath d='M0 11V1h24v5H12v5h24' fill='none' stroke='white' stroke-opacity='.35' stroke-width='1.5'/%3E%3C/svg%3E");
   background:
-    linear-gradient(transparent 94%, color-mix(in srgb, var(--cyan) 22%, transparent) 94%) 0 0 / 100% 14px,
-    linear-gradient(90deg, transparent 94%, color-mix(in srgb, var(--cyan) 22%, transparent) 94%) 0 0 / 14px 100%,
-    linear-gradient(135deg, color-mix(in srgb, var(--cyan) 30%, transparent), color-mix(in srgb, var(--pink) 28%, transparent));
+    var(--meander) left bottom 4px / 36px 12px repeat-x,
+    radial-gradient(circle at 85% 20%, hsl(var(--h) 100% 62% / .55), transparent 55%),
+    radial-gradient(circle at 5% 120%, hsl(calc(var(--h) + 60) 100% 60% / .45), transparent 60%),
+    linear-gradient(135deg, hsl(var(--h) 65% 20%), hsl(calc(var(--h) + 40) 70% 9%));
 }
 .card-art svg {
   width: 44px; height: 44px;
-  fill: none; stroke: var(--cyan); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
-  filter: drop-shadow(0 0 calc(8px * var(--glow-k)) var(--cyan));
+  fill: none; stroke: hsl(var(--h) 100% 75%); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 calc(8px * var(--glow-k)) hsl(var(--h) 100% 60%));
 }
+:root.light .card-art {
+  --meander: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='12'%3E%3Cpath d='M0 11V1h24v5H12v5h24' fill='none' stroke='black' stroke-opacity='.12' stroke-width='1.5'/%3E%3C/svg%3E");
+  background:
+    var(--meander) left bottom 4px / 36px 12px repeat-x,
+    radial-gradient(circle at 85% 20%, hsl(var(--h) 90% 80% / .7), transparent 55%),
+    linear-gradient(135deg, hsl(var(--h) 70% 93%), hsl(calc(var(--h) + 40) 60% 88%));
+}
+:root.light .card-art svg { stroke: hsl(var(--h) 60% 35%); filter: none; }
 .card:hover .card-art svg { stroke: var(--pink); filter: drop-shadow(0 0 calc(10px * var(--glow-k)) var(--pink)); }
 .card b { padding: 0 16px; font-size: 1.05rem; font-weight: 800; color: var(--strong); line-height: 1.25; }
 .card small { padding: 4px 16px 0; color: var(--muted); font-size: .85rem; line-height: 1.35; }
@@ -383,7 +391,46 @@ th { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 7%, transpar
   .dt-row { font-size: 1rem; padding: 11px 6px; grid-template-columns: 22px 1.1fr 1fr 1.2fr; }
 }
 
-/* В светлой теме «сбой» заголовка тоньше — чтобы тёмный текст оставался чётким */
-:root.light .topbar h1 { text-shadow: -1px 0 color-mix(in srgb, var(--pink) 55%, transparent), 1px 0 color-mix(in srgb, var(--cyan) 55%, transparent); }
+:root.light .topbar h1 { color: var(--strong); }
 /* Отступ между формой и подсказкой под ней */
 .grid + .hint { margin-top: 12px; }
+
+/* ===== Светлая тема: мягкие тени вместо неона ===== */
+:root.light .panel, :root.light .card { box-shadow: 0 4px 18px rgba(30, 41, 59, .08); }
+:root.light .panel::after { display: none; }
+:root.light .topbar { box-shadow: 0 2px 12px rgba(30, 41, 59, .08); }
+:root.light .gauge { background: #fff; }
+
+/* ===== Рисунок Зевса за контентом ===== */
+#zeus {
+  position: fixed; z-index: -1; pointer-events: none;
+  right: -4vw; bottom: 0;
+  height: min(88vh, 780px); width: auto;
+  opacity: .2;
+}
+:root.light #zeus { opacity: .14; }
+
+/* ===== Крупный главный ответ ===== */
+.result .big {
+  display: flex; flex-direction: column;
+  margin: 6px 0 10px; padding: 10px 14px;
+  border: 1px solid var(--head);
+  background: color-mix(in srgb, var(--head) 10%, transparent);
+  box-shadow: 0 0 calc(18px * var(--glow-k)) color-mix(in srgb, var(--head) 45%, transparent);
+}
+.big-label { color: var(--muted); font-size: .9rem; }
+.big-val {
+  font: 800 2.3rem/1.15 var(--mono);
+  color: var(--head);
+  text-shadow: 0 0 calc(14px * var(--glow-k)) var(--head);
+}
+.result.error .big { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); box-shadow: none; }
+.result.error .big-val { color: var(--bad); text-shadow: none; }
+
+/* ===== Шкала: указатель можно двигать ===== */
+.g-track { cursor: grab; touch-action: none; }
+.g-track::before { content: ""; position: absolute; inset: -14px 0; }   /* увеличенная зона для пальца */
+.gauge.dragging .g-track { cursor: grabbing; }
+.gauge.dragging .g-needle { transition: none; }
+.g-needle { width: 8px; margin-left: -4px; cursor: grab; outline-offset: 4px; }
+.g-drag { margin-top: 4px; font-size: .8rem; color: var(--muted); opacity: .8; }

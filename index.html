@@ -14,7 +14,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Калькуляторы для электриков: закон Ома, автомат, предохранитель, сечение кабеля, нагрев кабеля, потеря напряжения. AC и DC, нормы PN-HD 60364.">
   <title>Электрик-Помощник — калькуляторы и справочник</title>
-  <meta name="claude:search" content="Неоновое приложение-калькулятор для электриков в стиле киберпанк с живым фоном из греческого меандра. Экран-меню с девятью карточками: закон Ома, нагрузка и автомат, предохранитель, подбор кабеля по току и длине, нагрев кабеля, потеря напряжения, таблица сечений, маркировка проводов, безопасность. Светящиеся шкалы, AC и DC, тёмная и светлая тема, пять языков.">
+  <meta name="claude:search" content="Неоновое приложение-калькулятор для электриков в стиле киберпанк с живым фоном: рисунок Зевса и греческий меандр. Экран-меню с девятью карточками: закон Ома, нагрузка и автомат, предохранитель, подбор кабеля по току и длине, нагрев кабеля, потеря напряжения, таблица сечений, маркировка проводов, безопасность. Светящиеся шкалы, AC и DC, тёмная и светлая тема, пять языков.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -25,6 +25,36 @@
 <body>
 
   <canvas id="bg" aria-hidden="true"></canvas>
+  <!-- Рисунок Зевса (линии), за контентом. Цвета медленно переливаются (анимация градиента) -->
+  <svg id="zeus" viewBox="0 0 420 520" aria-hidden="true">
+    <defs>
+      <linearGradient id="zg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#00f0ff"><animate attributeName="stop-color" values="#00f0ff;#ff2bd6;#ffd23f;#2bff88;#00f0ff" dur="30s" repeatCount="indefinite"/></stop>
+        <stop offset="1" stop-color="#ff2bd6"><animate attributeName="stop-color" values="#ff2bd6;#ffd23f;#2bff88;#00f0ff;#ff2bd6" dur="30s" repeatCount="indefinite"/></stop>
+      </linearGradient>
+      <g id="zeus-half">
+        <path d="M200 62C150 62 116 92 112 140C110 160 114 176 122 190"/>
+        <path d="M200 104C186 96 170 98 160 110C150 104 138 108 132 120"/>
+        <path d="M190 86q-6-9-14-8q2 9 14 8zM176 89q-6-9-14-7q2 9 14 7zM162 95q-6-8-14-6q3 9 14 6zM149 104q-5-9-13-5q3 8 13 5zM138 116q-4-9-12-4q3 8 12 4zM129 130q-3-9-11-3q4 7 11 3zM123 145q-2-9-10-2q4 7 10 2z"/>
+        <path d="M124 178C114 176 112 196 122 204"/>
+        <path d="M128 190C130 214 136 232 146 246"/>
+        <path d="M150 168Q170 156 194 166"/>
+        <path d="M156 182Q172 174 188 182Q172 190 156 182Z"/>
+        <circle cx="172" cy="182" r="3"/>
+        <path d="M198 172C196 190 190 206 186 218C192 224 196 224 200 222"/>
+        <path d="M200 232C188 226 170 230 156 248C170 242 186 240 200 244"/>
+        <path d="M146 246C128 268 124 304 134 336C144 366 168 388 200 396"/>
+        <path d="M158 262c-10 6-8 20 4 20c9 0 9-12 0-12M150 296c-10 6-8 20 4 20c9 0 9-12 0-12M176 284c-10 6-8 20 4 20c9 0 9-12 0-12M160 330c-10 6-8 20 4 20c9 0 9-12 0-12M184 318c-10 6-8 20 4 20c9 0 9-12 0-12M182 356c-10 6-8 20 4 20c9 0 9-12 0-12"/>
+        <path d="M160 380C140 392 104 398 76 414C54 428 44 470 40 520M200 410C176 430 156 468 150 520M96 424C126 440 150 468 160 520"/>
+      </g>
+    </defs>
+    <g fill="none" stroke="url(#zg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#zeus-half"/>
+      <use href="#zeus-half" transform="translate(400 0) scale(-1 1)"/>
+      <path d="M352 418C374 380 378 340 362 306M348 296c0-14 26-14 26 0c0 14-26 14-26 0z"/>
+      <path d="M372 98L336 196L362 196L330 290L406 174L374 174L400 98Z"/>
+    </g>
+  </svg>
 
   <!-- ===== Эмблемы (SVG-символы) ===== -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -52,15 +82,15 @@
 
     <!-- ===================== МЕНЮ ===================== -->
     <section id="p-menu" class="menu">
-      <button class="card" data-tab="ohm"><span class="card-art"><svg><use href="#i-ohm"/></svg></span><b data-i18n="tab.ohm"></b><small data-i18n="tab.ohm.sub"></small></button>
-      <button class="card" data-tab="load"><span class="card-art"><svg><use href="#i-load"/></svg></span><b data-i18n="tab.load"></b><small data-i18n="tab.load.sub"></small></button>
-      <button class="card" data-tab="fuse"><span class="card-art"><svg><use href="#i-fuse"/></svg></span><b data-i18n="tab.fuse"></b><small data-i18n="tab.fuse.sub"></small></button>
-      <button class="card" data-tab="cable"><span class="card-art"><svg><use href="#i-cable"/></svg></span><b data-i18n="tab.cable"></b><small data-i18n="tab.cable.sub"></small></button>
-      <button class="card" data-tab="heat"><span class="card-art"><svg><use href="#i-heat"/></svg></span><b data-i18n="tab.heat"></b><small data-i18n="tab.heat.sub"></small></button>
-      <button class="card" data-tab="drop"><span class="card-art"><svg><use href="#i-drop"/></svg></span><b data-i18n="tab.drop"></b><small data-i18n="tab.drop.sub"></small></button>
-      <button class="card" data-tab="table"><span class="card-art"><svg><use href="#i-table"/></svg></span><b data-i18n="tab.table"></b><small data-i18n="tab.table.sub"></small></button>
-      <button class="card" data-tab="colors"><span class="card-art"><svg><use href="#i-colors"/></svg></span><b data-i18n="tab.colors"></b><small data-i18n="tab.colors.sub"></small></button>
-      <button class="card" data-tab="safety"><span class="card-art"><svg><use href="#i-safety"/></svg></span><b data-i18n="tab.safety"></b><small data-i18n="tab.safety.sub"></small></button>
+      <button class="card" data-tab="ohm" style="--h:190"><span class="card-art"><svg><use href="#i-ohm"/></svg></span><b data-i18n="tab.ohm"></b><small data-i18n="tab.ohm.sub"></small></button>
+      <button class="card" data-tab="load" style="--h:280"><span class="card-art"><svg><use href="#i-load"/></svg></span><b data-i18n="tab.load"></b><small data-i18n="tab.load.sub"></small></button>
+      <button class="card" data-tab="fuse" style="--h:330"><span class="card-art"><svg><use href="#i-fuse"/></svg></span><b data-i18n="tab.fuse"></b><small data-i18n="tab.fuse.sub"></small></button>
+      <button class="card" data-tab="cable" style="--h:160"><span class="card-art"><svg><use href="#i-cable"/></svg></span><b data-i18n="tab.cable"></b><small data-i18n="tab.cable.sub"></small></button>
+      <button class="card" data-tab="heat" style="--h:20"><span class="card-art"><svg><use href="#i-heat"/></svg></span><b data-i18n="tab.heat"></b><small data-i18n="tab.heat.sub"></small></button>
+      <button class="card" data-tab="drop" style="--h:50"><span class="card-art"><svg><use href="#i-drop"/></svg></span><b data-i18n="tab.drop"></b><small data-i18n="tab.drop.sub"></small></button>
+      <button class="card" data-tab="table" style="--h:215"><span class="card-art"><svg><use href="#i-table"/></svg></span><b data-i18n="tab.table"></b><small data-i18n="tab.table.sub"></small></button>
+      <button class="card" data-tab="colors" style="--h:120"><span class="card-art"><svg><use href="#i-colors"/></svg></span><b data-i18n="tab.colors"></b><small data-i18n="tab.colors.sub"></small></button>
+      <button class="card" data-tab="safety" style="--h:0"><span class="card-art"><svg><use href="#i-safety"/></svg></span><b data-i18n="tab.safety"></b><small data-i18n="tab.safety.sub"></small></button>
     </section>
 
     <!-- ===================== 1. ЗАКОН ОМА ===================== -->
@@ -223,6 +253,7 @@
             <option value="dc" data-i18n="sys.dc"></option>
           </select>
         </label>
+        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u"></label>
         <div class="buttons"><button type="submit" data-i18n="btn.calc"></button></div>
       </form>
       <div id="heat-result" class="result" aria-live="polite"></div>

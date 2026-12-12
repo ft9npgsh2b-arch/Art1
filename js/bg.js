@@ -107,9 +107,10 @@
     ctx.lineJoin = 'miter';
     bands.forEach((b, n) => {
       const grad = ctx.createLinearGradient(0, 0, w, 0);
-      for (let s = 0; s <= 4; s++) {
-        const hue = (time * 35 + s * 70 + n * 40) % 360;
-        grad.addColorStop(s / 4, light ? `hsla(${hue}, 85%, 45%, 0.30)` : `hsla(${hue}, 100%, 60%, 0.32)`);
+      // 8 точек с небольшим шагом оттенка и медленный сдвиг — переходы цветов плавные
+      for (let s = 0; s <= 8; s++) {
+        const hue = (time * 10 + s * 22 + n * 25) % 360;
+        grad.addColorStop(s / 8, light ? `hsla(${hue}, 60%, 55%, 0.16)` : `hsla(${hue}, 90%, 60%, 0.18)`);
       }
       ctx.strokeStyle = grad;
       strokePath(ctx, b.pts);
@@ -119,18 +120,18 @@
     ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';   // на тёмном цвета складываются в свечение
     for (const p of pulses) {
       p.pos = (p.pos + p.speed * dt + p.band.len) % p.band.len;
-      p.hue = (p.hue + dt * 60) % 360;
+      p.hue = (p.hue + dt * 15) % 360;
       const dir = Math.sign(p.speed);
       for (let k = 0; k < 14; k++) {
         const d = p.pos - dir * k * 5;
         if (d < 0 || d > p.band.len) continue;
         const [x, y] = pointAt(p.band, d);
         const a = 1 - k / 14;
-        const color = `hsl(${(p.hue + k * 4) % 360}, 100%, ${light ? 45 : 62}%)`;
+        const color = `hsl(${(p.hue + k * 2) % 360}, 100%, ${light ? 45 : 62}%)`;
         ctx.fillStyle = color;
-        ctx.globalAlpha = a * (light ? 0.18 : 0.28);
-        ctx.beginPath(); ctx.arc(x, y, 8 - k * 0.45, 0, Math.PI * 2); ctx.fill();     // ореол
-        ctx.globalAlpha = a;
+        ctx.globalAlpha = a * (light ? 0.08 : 0.12);
+        ctx.beginPath(); ctx.arc(x, y, 5 - k * 0.3, 0, Math.PI * 2); ctx.fill();      // ореол — мягкий
+        ctx.globalAlpha = a * (light ? 0.5 : 0.65);
         ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();                // яркая точка
       }
     }
