@@ -14,7 +14,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Калькуляторы для электриков: закон Ома, автомат, предохранитель, сечение кабеля, нагрев кабеля, потеря напряжения. AC и DC, нормы PN-HD 60364.">
   <title>Электрик-Помощник — калькуляторы и справочник</title>
-  <meta name="claude:search" content="Неоновое приложение-калькулятор для электриков в стиле киберпанк с живым фоном: рисунок Зевса и греческий меандр. Экран-меню с десятью карточками: закон Ома, нагрузка и автомат, конструктор электрощита со схемой и балансом фаз, предохранитель, подбор кабеля по току и длине, нагрев кабеля, потеря напряжения, таблица сечений, маркировка проводов, безопасность. Светящиеся шкалы, AC и DC, тёмная и светлая тема, пять языков.">
+  <meta name="claude:search" content="Неоновое приложение-калькулятор для электриков в стиле киберпанк с живым фоном: рисунок Зевса и греческий меандр. Экран-меню с девятью карточками: закон Ома, нагрузка и автомат, предохранитель, подбор кабеля по току и длине, нагрев кабеля, потеря напряжения, таблица сечений, маркировка проводов, безопасность. Светящиеся шкалы, AC и DC, тёмная и светлая тема, пять языков.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -57,7 +57,6 @@
     <section id="p-menu" class="menu">
       <button class="card" data-tab="ohm"><span class="card-art"><svg><use href="#i-ohm"/></svg></span><b data-i18n="tab.ohm"></b><small data-i18n="tab.ohm.sub"></small></button>
       <button class="card" data-tab="load"><span class="card-art"><svg><use href="#i-load"/></svg></span><b data-i18n="tab.load"></b><small data-i18n="tab.load.sub"></small></button>
-      <button class="card" data-tab="panel"><span class="card-art"><svg><use href="#i-panel"/></svg></span><b data-i18n="tab.panel"></b><small data-i18n="tab.panel.sub"></small></button>
       <button class="card" data-tab="fuse"><span class="card-art"><svg><use href="#i-fuse"/></svg></span><b data-i18n="tab.fuse"></b><small data-i18n="tab.fuse.sub"></small></button>
       <button class="card" data-tab="cable"><span class="card-art"><svg><use href="#i-cable"/></svg></span><b data-i18n="tab.cable"></b><small data-i18n="tab.cable.sub"></small></button>
       <button class="card" data-tab="heat"><span class="card-art"><svg><use href="#i-heat"/></svg></span><b data-i18n="tab.heat"></b><small data-i18n="tab.heat.sub"></small></button>
@@ -138,37 +137,6 @@
       <p class="hint small" data-i18n="hint.defaults"></p>
       <div id="load-result" class="result" aria-live="polite"></div>
       <div id="load-gauge" class="gauge"></div>
-    </section>
-
-    <!-- ===================== ЭЛЕКТРОЩИТ ===================== -->
-    <section id="p-panel" class="panel" hidden>
-      <p class="hint" data-i18n="panel.hint"></p>
-      <div class="grid">
-        <label><span data-i18n="panel.supply"></span>
-          <select id="pn-supply"><option value="1" data-i18n="sys.ac1"></option><option value="3" data-i18n="sys.ac3"></option></select>
-        </label>
-        <label><span data-i18n="panel.ks"></span>
-          <select id="pn-ks"><option>0.5</option><option selected>0.6</option><option>0.7</option><option>0.8</option><option>1</option></select>
-        </label>
-        <label class="check"><input type="checkbox" id="pn-relay" checked> <span data-i18n="panel.relay"></span></label>
-        <label class="check"><input type="checkbox" id="pn-spd" checked> <span data-i18n="panel.spd"></span></label>
-      </div>
-      <h3 data-i18n="panel.lines"></h3>
-      <div id="pn-rows" class="pn-rows"></div>
-      <div class="chips">
-        <button type="button" class="chip" id="pn-add" data-i18n="panel.add"></button>
-        <button type="button" class="chip" data-example="flat" data-i18n="panel.exFlat"></button>
-        <button type="button" class="chip" data-example="house" data-i18n="panel.exHouse"></button>
-        <button type="button" class="chip" id="pn-clear" data-i18n="btn.clear"></button>
-      </div>
-      <div class="seg" role="tablist">
-        <button data-seg="lines" data-i18n="panel.lines"></button>
-        <button data-seg="scheme" data-i18n="seg.scheme"></button>
-        <button data-seg="spec" data-i18n="seg.spec"></button>
-        <button data-seg="balance" data-i18n="seg.balance"></button>
-      </div>
-      <div id="pn-out" aria-live="polite"></div>
-      <div id="pn-gauge" class="gauge"></div>
     </section>
 
     <!-- ===================== 3. ПРЕДОХРАНИТЕЛЬ ===================== -->

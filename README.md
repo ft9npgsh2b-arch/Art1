@@ -27,3 +27,9 @@ js/app.js      — вкладки, шкалы и все калькуляторы
 ```
 
 Откройте `index.html` в браузере — сервер не нужен.
+
+## Те же расчёты на Python и C++
+```
+python/electric.py   — консольный калькулятор: python3 python/electric.py
+cpp/electric.cpp     — то же на C++: g++ -std=c++17 -o electric cpp/electric.cpp && ./electric
+```
