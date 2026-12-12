@@ -437,3 +437,5 @@ th { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 7%, transpar
 .g-needle { width: 8px; margin-left: -4px; cursor: grab; outline-offset: 4px; }
 .g-drag { margin-top: 4px; font-size: .8rem; color: var(--muted); opacity: .8; }
 #zeus .bolt { stroke-width: 2.4; }
+#zeus .thin { stroke-width: 1.1; }
+#zeus .hatch { stroke-width: .9; opacity: .7; }
