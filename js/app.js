@@ -643,45 +643,74 @@ const AH = n => `${fmt(n, 0)} ${t('unit.Ah')}`;
 const WH = n => (n >= 1000 ? `${fmt(n / 1000, 2)} ${t('unit.kWh')}` : `${fmt(n, 0)} ${t('unit.Wh')}`);
 const HM = hours => { const h = Math.floor(hours), m = Math.round((hours - h) * 60); return `${h} ${t('unit.h')} ${m} ${t('unit.min')}`; };
 
-// Схема: S аккумуляторов в цепочке (слева направо), P цепочек (сверху вниз)
-function batScheme(S, P, uOne, ahOne, uSys) {
-  const W = 78, H = 46, GX = 26, GY = 40, X0 = 44, Y0 = 36;
-  const width = X0 * 2 + S * W + (S - 1) * GX, height = Y0 + P * H + (P - 1) * GY + 50;
-  const term = (x, y, plus) => `<rect x="${x - 5}" y="${y - 6}" width="10" height="6" class="bt-term"/><text x="${x + (plus ? 9 : -9)}" y="${y - 8}" class="bt-sign ${plus ? 'p' : 'm'}">${plus ? '+' : '−'}</text>`;
-  let g = '';
+// Схема: S аккумуляторов в цепочке (слева направо), P цепочек (сверху вниз), внизу — предохранитель и нагрузка
+function batScheme(S, P, uOne, ahOne, uSys, cable, fuse, type) {
+  const W = 96, H = 62, GX = 34, GY = 58, X0 = 58, Y0 = 52;
   const rowY = r => Y0 + r * (H + GY);
+  const colX = k => X0 + k * (W + GX);
+  const right = colX(S - 1) + W;
+  // Кабель: тёмная обводка + цветная жила — выглядит как настоящий провод
+  const wire = (d, cls) => `<path d="${d}" class="bw-shell"/><path d="${d}" class="${cls}"/>`;
+  const dot = (x, y, cls) => `<circle cx="${x}" cy="${y}" r="4.5" class="bw-dot ${cls}"/>`;
+  let g = '';
+  // Аккумуляторы
   for (let r = 0; r < P; r++) {
     for (let k = 0; k < S; k++) {
-      const x = X0 + k * (W + GX), y = rowY(r);
-      g += `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="5" class="bt-body"/>
-        <text x="${x + W / 2}" y="${y + 20}" class="bt-txt">${fmt(uOne, 1)} ${t('unit.V')}</text>
-        <text x="${x + W / 2}" y="${y + 35}" class="bt-txt sm">${fmt(ahOne, 0)} ${t('unit.Ah')}</text>
-        ${term(x + 12, y, false)}${term(x + W - 12, y, true)}`;
-      // Последовательная перемычка: плюс этого → минус следующего
-      if (k < S - 1) g += `<path d="M${x + W - 12} ${y - 6}V${y - 16}H${x + W + GX + 12}V${y - 6}" class="bt-link"/>`;
+      const x = colX(k), y = rowY(r);
+      g += `<g class="bt">
+        <rect x="${x}" y="${y}" width="${W}" height="${H}" rx="6" class="bt-body"/>
+        <rect x="${x}" y="${y}" width="${W}" height="11" rx="6" class="bt-lid"/>
+        <rect x="${x + 10}" y="${y - 9}" width="14" height="10" rx="2" class="bt-post m"/>
+        <rect x="${x + W - 24}" y="${y - 9}" width="14" height="10" rx="2" class="bt-post p"/>
+        <text x="${x + 17}" y="${y + 24}" class="bt-sign m">−</text>
+        <text x="${x + W - 17}" y="${y + 24}" class="bt-sign p">+</text>
+        <text x="${x + W / 2}" y="${y + 32}" class="bt-txt">${fmt(uOne, 1)} ${t('unit.V')}</text>
+        <text x="${x + W / 2}" y="${y + 46}" class="bt-txt sm">${fmt(ahOne, 0)} ${t('unit.Ah')}</text>
+        <text x="${x + W / 2}" y="${y + 57}" class="bt-txt xs">${type.toUpperCase()}</text>
+      </g>`;
     }
   }
-  const xm = X0 + 12, xp = X0 + (S - 1) * (W + GX) + W - 12;   // крайний минус и крайний плюс цепочки
-  const busM = X0 - 26, busP = xp + 38;
+  // Последовательные перемычки: плюс одного → минус следующего (дугой над корпусами)
+  for (let r = 0; r < P; r++) for (let k = 0; k < S - 1; k++) {
+    const y = rowY(r) - 9, x1 = colX(k) + W - 17, x2 = colX(k + 1) + 17;
+    g += wire(`M${x1} ${y}C${x1} ${y - 22} ${x2} ${y - 22} ${x2} ${y}`, 'bw-link');
+  }
+  const xm = colX(0) + 17, xp = right - 17;          // крайний минус и крайний плюс каждой цепочки
+  const busM = X0 - 34, busP = right + 34;
+  const busY = r => rowY(r) - 30;
   if (P > 1) {
-    // Параллельные шины: все минусы цепочек — слева, все плюсы — справа
+    // Параллельные шины: минусы цепочек — слева, плюсы — справа
     for (let r = 0; r < P; r++) {
-      const y = rowY(r);
-      g += `<path d="M${xm} ${y - 6}V${y - 24}H${busM}" class="bt-neg"/><path d="M${xp} ${y - 6}V${y - 24}H${busP}" class="bt-pos"/>`;
+      g += wire(`M${xm} ${rowY(r) - 9}V${busY(r)}H${busM}`, 'bw-neg') + wire(`M${xp} ${rowY(r) - 9}V${busY(r)}H${busP}`, 'bw-pos');
+      g += dot(busM, busY(r), 'm') + dot(busP, busY(r), 'p');
     }
-    g += `<path d="M${busM} ${rowY(0) - 24}V${rowY(P - 1) - 24}" class="bt-neg"/><path d="M${busP} ${rowY(0) - 24}V${rowY(P - 1) - 24}" class="bt-pos"/>`;
+    g += wire(`M${busM} ${busY(0)}V${busY(P - 1)}`, 'bw-neg') + wire(`M${busP} ${busY(0)}V${busY(P - 1)}`, 'bw-pos');
   }
-  // Выводы на нагрузку «по диагонали»: плюс — у верхней цепочки, минус — у нижней
-  const yb = rowY(P - 1) + H + 34;
-  const plusX = P > 1 ? busP : xp, plusTop = P > 1 ? rowY(0) - 24 : rowY(0) - 6;
-  const minusX = P > 1 ? busM : xm, minusTop = P > 1 ? rowY(P - 1) - 24 : rowY(0) - 6;
-  g += `<path d="M${plusX} ${plusTop}H${plusX + 0.01}V${yb}" class="bt-pos out"/><path d="M${minusX} ${minusTop}V${yb}" class="bt-neg out"/>`;
-  g += `<text x="${plusX}" y="${yb + 15}" class="bt-out p">+ ${fmt(uSys, 1)} ${t('unit.V')}</text><text x="${minusX}" y="${yb + 15}" class="bt-out m">−</text>`;
-  return `<svg viewBox="0 0 ${width + 40} ${height + 12}" class="bt-svg" role="img" aria-label="${t('bat.scheme')}">${g}</svg>`;
+  // Выводы «по диагонали»: плюс — от верхней цепочки, минус — от нижней; внизу предохранитель и нагрузка
+  const loadY = rowY(P - 1) + H + 70, loadW = 190, loadX = (busM + busP) / 2 - loadW / 2;
+  const plusX = P > 1 ? busP : xp, plusY = P > 1 ? busY(0) : rowY(0) - 9;
+  const minusX = P > 1 ? busM : xm, minusY = P > 1 ? busY(P - 1) : rowY(0) - 9;
+  const fuseY = loadY - 38;
+  const outP = P > 1 ? plusX : busP;
+  const outM = P > 1 ? minusX : busM;
+  g += wire(`M${plusX} ${plusY}${P > 1 ? '' : `V${plusY - 20}H${outP}`}V${fuseY - 12}`, 'bw-pos');
+  g += wire(`M${outP} ${fuseY + 12}V${loadY + 18}H${loadX + loadW}`, 'bw-pos');
+  g += wire(`M${minusX} ${minusY}${P > 1 ? '' : `V${minusY - 20}H${outM}`}V${loadY + 18}H${loadX}`, 'bw-neg');
+  // Предохранитель
+  g += `<rect x="${outP - 9}" y="${fuseY - 13}" width="18" height="26" rx="3" class="bt-fuse"/><path d="M${outP} ${fuseY - 9}V${fuseY + 9}" class="bt-fuse-w"/>
+        <text x="${outP + 14}" y="${fuseY + 4}" class="bt-lbl">${fmt(fuse, 1)} ${t('unit.A')}</text>`;
+  // Нагрузка
+  g += `<rect x="${loadX}" y="${loadY}" width="${loadW}" height="36" rx="6" class="bt-load"/>
+        <text x="${loadX + loadW / 2}" y="${loadY + 23}" class="bt-txt">${t('bat.loadBox')}</text>`;
+  // Подписи выводов и сечения кабеля
+  g += `<text x="${outP + 14}" y="${loadY + 14}" class="bt-out p">+ ${fmt(uSys, 1)} ${t('unit.V')}</text>
+        <text x="${outM + 12}" y="${loadY + 14}" class="bt-out m">−</text>
+        <text x="${outM + 12}" y="${fuseY + 4}" class="bt-lbl">${fmt(cable, 1)} ${t('unit.mm2')}</text>`;
+  const width = busP + 70, height = loadY + 50;
+  return `<svg viewBox="${busM - 46} 0 ${width - busM + 46} ${height}" class="bt-svg" role="img" aria-label="${t('bat.scheme')}">${g}</svg>`;
 }
 
 function batError(key) {
-  clearView('bat-gauge');
   setView('bat-scheme', () => { document.getElementById('bat-scheme').innerHTML = ''; });
   showResult('bat-result', () => [t(key)], true);
 }
@@ -717,13 +746,7 @@ function runBat() {
     P > 1 ? `<span class="note">${t('bat.tip.diag')}</span>` : '',
     `<span class="note">${t('bat.tip.same')}</span>`,
   ], iLoad > iMax);
-  setView('bat-scheme', () => { document.getElementById('bat-scheme').innerHTML = batScheme(S, P, uOne, ahOne, uSys); });
-  if (load > 0) {
-    loadGauge('bat-gauge', 'g.bat', (iLoad / iMax) * 100, v => {
-      f.elements.load.value = Math.round((Math.max(v, 1) / 100) * iMax * uSys);   // шкала меняет мощность нагрузки
-      runBat();
-    });
-  } else clearView('bat-gauge');
+  setView('bat-scheme', () => { document.getElementById('bat-scheme').innerHTML = batScheme(S, P, uOne, ahOne, uSys, cable, fuse, type); });
 }
 batForm.addEventListener('submit', e => e.preventDefault());
 batForm.elements.u.addEventListener('input', () => { batForm.elements.u.dataset.edited = '1'; });
@@ -770,11 +793,14 @@ function ohms(v) {
 
 function resRender() {
   const kinds = LAYOUT[resBands];
-  const xs = resBands === 4 ? [58, 78, 98, 136] : resBands === 5 ? [54, 70, 86, 102, 136] : [50, 65, 80, 95, 125, 142];
+  const xs = resBands === 4 ? [50, 78, 98, 146] : resBands === 5 ? [48, 74, 90, 106, 146] : [46, 70, 85, 100, 130, 150];
+  // Корпус в форме «косточки» (утолщения на концах), блик сверху, выводы
   document.getElementById('res-draw').innerHTML = `<svg viewBox="0 0 200 70" aria-hidden="true">
-      <path d="M0 35H40M160 35H200" class="rs-lead"/>
-      <rect x="38" y="14" width="124" height="42" rx="18" class="rs-body"/>
-      ${kinds.map((kind, n) => `<rect x="${xs[n]}" y="14" width="10" height="42" fill="${RC[resSel[n]][0]}" class="rs-band"/>`).join('')}
+      <defs><linearGradient id="rsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dfb5"/><stop offset=".55" stop-color="#d4b97f"/><stop offset="1" stop-color="#a88a52"/></linearGradient></defs>
+      <path d="M0 35H34M166 35H200" class="rs-lead"/>
+      <path d="M34 35c0-12 6-21 15-21h10c5 0 7 4 12 4h58c5 0 7-4 12-4h10c9 0 15 9 15 21s-6 21-15 21h-10c-5 0-7-4-12-4H71c-5 0-7 4-12 4H49c-9 0-15-9-15-21z" class="rs-body"/>
+      ${kinds.map((kind, n) => `<rect x="${xs[n]}" y="${n === 0 || n === kinds.length - 1 ? 14 : 18}" width="9" height="${n === 0 || n === kinds.length - 1 ? 42 : 34}" fill="${RC[resSel[n]][0]}" class="rs-band"/>`).join('')}
+      <path d="M44 22c3-3 6-4 10-4M140 18h6" class="rs-shine"/>
     </svg>`;
   const digits = kinds.map((k, n) => (k === 'd1' || k === 'd' ? RC[resSel[n]][1] : null)).filter(d => d !== null);
   const value = Number(digits.join('')) * 10 ** RC[resSel[kinds.indexOf('mul')]][2];
@@ -871,6 +897,23 @@ document.getElementById('res-form').addEventListener('submit', e => {
 });
 resBuildWheels();
 views['res-wheels'] = resBuildWheels;     // при смене языка — перерисовать подписи
+
+// ===================================================================
+// ПЕРВЫЙ ВХОД: выбор языка. Если язык ещё не сохранён — показываем окно выбора
+// ===================================================================
+const welcome = document.getElementById('welcome');
+let hasLang = true;
+try { hasLang = !!localStorage.getItem('lang'); } catch (e) { /* без хранилища окно не показываем */ }
+if (!hasLang) {
+  welcome.hidden = false;
+  welcome.querySelector('button').focus();
+}
+welcome.querySelectorAll('[data-wl]').forEach(b => b.addEventListener('click', () => {
+  saveLanguage(b.dataset.wl);          // запоминаем — при следующих заходах окно не появится
+  setLanguage(b.dataset.wl);
+  welcome.classList.add('bye');
+  setTimeout(() => { welcome.hidden = true; }, REDUCED ? 0 : 300);
+}));
 
 // ===================================================================
 // ЗАПУСК

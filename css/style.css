@@ -551,24 +551,45 @@ label.check input { width: 20px; height: 20px; accent-color: var(--head); }
 
 /* ======================= АККУМУЛЯТОРЫ ======================= */
 .bat-scheme { overflow-x: auto; }
-.bt-svg { width: 100%; min-width: 300px; height: auto; display: block; }
-.bt-body { fill: var(--field); stroke: var(--cyan); stroke-width: 1.5; }
-.bt-term { fill: var(--muted); }
-.bt-txt { fill: var(--strong); font: 700 12px "JetBrains Mono", monospace; text-anchor: middle; }
-.bt-txt.sm { font-size: 10px; fill: var(--muted); }
-.bt-sign { font: 800 12px "Exo 2", sans-serif; text-anchor: middle; }
-.bt-sign.p, .bt-out.p { fill: #ff3d5e; }
-.bt-sign.m, .bt-out.m { fill: var(--strong); }
-.bt-link { fill: none; stroke: #ffb020; stroke-width: 3; }
-.bt-pos { fill: none; stroke: #ff3d5e; stroke-width: 3; }
-.bt-neg { fill: none; stroke: #9aa4b2; stroke-width: 3; }
-:root.light .bt-neg { stroke: #1e293b; }
-.bt-out { font: 700 12px "JetBrains Mono", monospace; text-anchor: middle; }
+.bt-svg { width: 100%; min-width: 320px; height: auto; display: block; }
+.bt-body { fill: #1b2333; stroke: var(--cyan); stroke-width: 1.5; }
+.bt-lid { fill: #2a3448; }
+:root.light .bt-body { fill: #e8edf5; }
+:root.light .bt-lid { fill: #cfd8e6; }
+.bt-post { stroke: #000; stroke-width: .8; }
+.bt-post.p { fill: #d63a4a; }
+.bt-post.m { fill: #4a5566; }
+.bt-sign { font: 800 16px "Exo 2", sans-serif; text-anchor: middle; }
+.bt-sign.p { fill: #ff4d5e; }
+.bt-sign.m { fill: var(--strong); }
+.bt-txt { fill: var(--strong); font: 700 13px "JetBrains Mono", monospace; text-anchor: middle; }
+.bt-txt.sm { font-size: 11px; fill: var(--muted); }
+.bt-txt.xs { font-size: 8px; fill: var(--muted); letter-spacing: .05em; }
+/* Кабели: обводка + цветная жила */
+.bw-shell { fill: none; stroke: rgba(0, 0, 0, .55); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.bw-pos, .bw-neg, .bw-link { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.bw-pos { stroke: #ff3d5e; }
+.bw-neg { stroke: #8f9bb0; }
+.bw-link { stroke: #ffb020; }
+:root.light .bw-neg { stroke: #1e293b; }
+:root.light .bw-shell { stroke: rgba(0, 0, 0, .18); }
+.bw-dot { stroke: #000; stroke-width: 1; }
+.bw-dot.p { fill: #ff3d5e; }
+.bw-dot.m { fill: #8f9bb0; }
+.bt-fuse { fill: var(--field); stroke: var(--warn); stroke-width: 1.5; }
+.bt-fuse-w { stroke: var(--warn); stroke-width: 1.5; }
+.bt-load { fill: var(--field); stroke: var(--head); stroke-width: 1.5; }
+.bt-lbl { fill: var(--muted); font: 600 11px "JetBrains Mono", monospace; }
+.bt-out { font: 700 12px "JetBrains Mono", monospace; }
+.bt-out.p { fill: #ff4d5e; }
+.bt-out.m { fill: var(--strong); }
+.end { text-anchor: end; }
 
 /* ======================= РЕЗИСТОРЫ ======================= */
 .res-draw svg { width: 100%; max-width: 420px; height: auto; display: block; margin: 8px auto 12px; }
 .rs-lead { stroke: #b0b8c4; stroke-width: 4; }
-.rs-body { fill: #d9c49a; stroke: #8a7350; stroke-width: 1.5; }
+.rs-body { fill: url(#rsg); stroke: #8a7350; stroke-width: 1.5; }
+.rs-shine { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 2; stroke-linecap: round; }
 .rs-band { stroke: rgba(0, 0, 0, .25); stroke-width: .5; }
 .wheels { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
 .wheel-head { text-align: center; font: 700 .9rem var(--mono); color: var(--cyan); margin-bottom: 4px; }
@@ -590,3 +611,16 @@ label.check input { width: 20px; height: 20px; accent-color: var(--head); }
 .wheel-win::before { top: 0; background: linear-gradient(var(--field), transparent); }
 .wheel-win::after { bottom: 0; background: linear-gradient(transparent, var(--field)); }
 @media (max-width: 600px) { .wheel-item { font-size: .7rem; gap: 3px; padding: 0 3px; } .wheel-item i { width: 10px; } }
+
+/* ======================= ПЕРВЫЙ ВХОД ======================= */
+.welcome { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: fadeIn .4s ease-out; }
+.welcome[hidden] { display: none; }
+.welcome.bye { animation: fadeOut .3s ease-in forwards; }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes fadeOut { to { opacity: 0; } }
+.welcome-box { width: min(380px, 100%); padding: 24px 20px; background: var(--panel); border: 1px solid var(--cyan); box-shadow: 0 0 calc(30px * var(--glow-k)) color-mix(in srgb, var(--cyan) 45%, transparent); clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); text-align: center; }
+.welcome-logo svg { width: 54px; height: 54px; fill: none; stroke: var(--cyan); stroke-width: 1.6; stroke-linejoin: round; filter: drop-shadow(0 0 calc(10px * var(--glow-k)) var(--cyan)); }
+.welcome-box h2 { margin: 8px 0 4px; }
+.welcome-sub { color: var(--muted); font-size: .9rem; margin: 0 0 16px; }
+.welcome .opts button { font-size: 1.05rem; min-height: 50px; }
+@media (prefers-reduced-motion: reduce) { .welcome, .welcome.bye { animation: none; } }
