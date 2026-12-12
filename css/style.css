@@ -439,3 +439,30 @@ th { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 7%, transpar
 #zeus .bolt { stroke-width: 2.4; }
 #zeus .thin { stroke-width: 1.1; }
 #zeus .hatch { stroke-width: .9; opacity: .7; }
+
+/* ===== Электрощит ===== */
+label.check { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; color: var(--text); }
+label.check input { width: 20px; height: 20px; accent-color: var(--head); }
+.pn-rows { display: grid; gap: 8px; margin-bottom: 12px; }
+.pn-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, .8fr) 44px; gap: 6px; }
+.pn-row input, .pn-row select { padding: 9px 8px; }
+.pn-row input[type=text] { font-family: "Exo 2", sans-serif; }
+.pn-del { border: 1px solid var(--bad); color: var(--bad); background: transparent; border-radius: 4px; font-size: 1.3rem; cursor: pointer; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.seg button { flex: 1 1 auto; min-height: 44px; padding: 8px 12px; font: 600 .95rem "Exo 2", sans-serif; color: var(--muted); background: var(--field); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.seg button[aria-selected="true"] { color: var(--strong); border-color: var(--head); box-shadow: 0 0 calc(12px * var(--glow-k)) color-mix(in srgb, var(--head) 50%, transparent); }
+.pn-body { margin-top: 12px; }
+.scroll { overflow-x: auto; }
+.pn-table td small { color: var(--muted); }
+.ph { display: inline-block; padding: 1px 7px; border-radius: 10px; font: 700 .8rem var(--mono); color: #000; background: var(--c); }
+.pn-svg { width: 100%; height: auto; display: block; }
+.pn-rail { stroke: var(--muted); stroke-width: 6; opacity: .35; }
+.pn-mod { fill: var(--field); stroke: var(--c); stroke-width: 1.5; }
+.pn-mod.rcd { stroke-width: 2.5; }
+.pn-lever { fill: var(--muted); opacity: .6; }
+.pn-top { fill: var(--strong); font: 700 9px "JetBrains Mono", monospace; text-anchor: middle; }
+.pn-sub { fill: var(--muted); font: 8px "Exo 2", sans-serif; text-anchor: middle; }
+.pn-bar { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; margin: 10px 0; }
+.pn-track { height: 14px; background: var(--field); border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.pn-track i { display: block; height: 100%; background: var(--c); }
+@media (max-width: 600px) { .pn-row { grid-template-columns: 1fr 1fr; } .pn-row input[data-f=p] { grid-column: 1; } }
