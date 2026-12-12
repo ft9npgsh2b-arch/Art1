@@ -1,36 +1,47 @@
 <!DOCTYPE html>
 <!--
   index.html — «скелет» сайта.
-  Сверху — ряд вкладок и меню языка. Под ним — панели вкладок (видна одна).
+  Сверху: меню языка и ряд карточек-вкладок (листаются слева направо).
+  Ниже: панели вкладок — видна только одна, какая — решает js/app.js.
+  Сзади: живой фон <canvas id="bg"> — его рисует js/bg.js.
 
-  ПЕРЕВОД: у каждой надписи есть атрибут data-i18n="ключ".
-  Скрипт js/i18n.js находит текст по ключу в словаре и подставляет его.
-  Русский текст прямо в HTML — запасной, если скрипт не загрузится.
-
-  Нормы — польские: PN-HD 60364, PN-EN 60445, N SEP-E-002, PN-EN 50110-1.
+  ПЕРЕВОД: у каждой надписи атрибут data-i18n="ключ", тексты лежат в js/i18n.js.
 -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Калькуляторы для электриков по польским нормам PN-HD 60364 на пяти языках: русский, польский, английский, немецкий, украинский.">
+  <meta name="description" content="Калькуляторы для электриков: закон Ома, автомат, предохранитель, сечение кабеля, нагрев кабеля, потеря напряжения. AC и DC, нормы PN-HD 60364.">
   <title>Электрик-Помощник — калькуляторы и справочник</title>
-  <meta name="claude:search" content="Тёмный сайт с зелёными надписями для электриков, работающих по польским нормам PN-HD 60364, с меню выбора языка: русский, польский, английский, немецкий, украинский. Шесть вкладок: закон Ома, ток нагрузки и автомат, подбор кабеля по способу прокладки, потеря напряжения, маркировка проводов по PN-EN 60445 и правила безопасности с требованиями SEP.">
+  <meta name="claude:search" content="Неоновый сайт-инструмент для электриков в стиле киберпанк с живым фоном печатной платы. Девять вкладок-карточек: закон Ома с объяснением, нагрузка и автомат, подбор предохранителя, подбор кабеля, нагрев кабеля, потеря напряжения, таблица сечений по потерям, маркировка проводов и безопасность. Светящиеся шкалы от зелёного к красному, AC и DC, пять языков.">
+  <!-- Шрифты: Exo 2 (технический, есть кириллица) и JetBrains Mono (для чисел и формул) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-  <!-- ===== Верхняя полоса: вкладки + меню языка ===== -->
-  <header class="topbar">
-    <nav class="tabs" role="tablist" aria-label="Разделы">
-      <button role="tab" data-tab="ohm" data-i18n="tab.ohm">Ом и мощность</button>
-      <button role="tab" data-tab="load" data-i18n="tab.load">Нагрузка и автомат</button>
-      <button role="tab" data-tab="cable" data-i18n="tab.cable">Подбор кабеля</button>
-      <button role="tab" data-tab="drop" data-i18n="tab.drop">Потеря напряжения</button>
-      <button role="tab" data-tab="colors" data-i18n="tab.colors">Маркировка проводов</button>
-      <button role="tab" data-tab="safety" data-i18n="tab.safety">Безопасность и нормы</button>
-    </nav>
-    <!-- Меню языка. Названия языков — на самих этих языках, так их легко узнать -->
+  <!-- Живой фон: печатная плата с бегущими импульсами -->
+  <canvas id="bg" aria-hidden="true"></canvas>
+
+  <!-- ===== Эмблемы (SVG-символы). Описаны один раз, используются через <use href="#..."> ===== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-ohm" viewBox="0 0 24 24"><path d="M4 20h5v-2.5a7 7 0 1 1 6 0V20h5"/></symbol>
+    <symbol id="i-load" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><rect x="9" y="6" width="6" height="7" rx="1"/><path d="M12 8v3M12 16v3"/></symbol>
+    <symbol id="i-fuse" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M1 12h3M20 12h3M7 12l2-2.5 2 5 2-5 2 5 2-2.5"/></symbol>
+    <symbol id="i-cable" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="8.8" cy="10" r="2.6"/><circle cx="15.2" cy="10" r="2.6"/><circle cx="12" cy="15.6" r="2.6"/></symbol>
+    <symbol id="i-heat" viewBox="0 0 24 24"><path d="M9 14.5V5a3 3 0 0 1 6 0v9.5a4.5 4.5 0 1 1-6 0z"/><path d="M12 9v8"/><path d="M18 5c1 1 1 2 0 3s-1 2 0 3M21 5c1 1 1 2 0 3s-1 2 0 3"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M13 2L5 13h6l-1 9 8-12h-6z"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 9h18M3 14.5h18M9.5 3.5v17"/><path d="M5 11.7l1.3 0"/></symbol>
+    <symbol id="i-colors" viewBox="0 0 24 24"><path d="M3 6c6 0 10 4 18 4M3 12h18M3 18c6 0 10-4 18-4"/></symbol>
+    <symbol id="i-safety" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M13 6.5l-3.5 6h3l-1 5 3.5-6h-3z"/></symbol>
+  </svg>
+
+  <!-- ===== Верхняя строка: стрелки прокрутки карточек и меню языка ===== -->
+  <div class="topline">
+    <button class="arrow" id="prev" aria-label="←">‹</button>
+    <button class="arrow" id="next" aria-label="→">›</button>
     <select id="lang" aria-label="Язык">
       <option value="ru">RU&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Русский</option>
       <option value="pl">PL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Polski</option>
@@ -38,151 +49,303 @@
       <option value="de">DE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Deutsch</option>
       <option value="uk">UA&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Українська</option>
     </select>
-  </header>
+  </div>
+
+  <!-- ===== Карточки-вкладки. data-tab — id панели, которую карточка открывает ===== -->
+  <nav class="cards" role="tablist" aria-label="Разделы">
+    <button class="card" role="tab" data-tab="ohm"><span class="card-art"><svg><use href="#i-ohm"/></svg></span><b data-i18n="tab.ohm">Закон Ома</b><small data-i18n="tab.ohm.sub"></small></button>
+    <button class="card" role="tab" data-tab="load"><span class="card-art"><svg><use href="#i-load"/></svg></span><b data-i18n="tab.load">Нагрузка и автомат</b><small data-i18n="tab.load.sub"></small></button>
+    <button class="card" role="tab" data-tab="fuse"><span class="card-art"><svg><use href="#i-fuse"/></svg></span><b data-i18n="tab.fuse">Предохранитель</b><small data-i18n="tab.fuse.sub"></small></button>
+    <button class="card" role="tab" data-tab="cable"><span class="card-art"><svg><use href="#i-cable"/></svg></span><b data-i18n="tab.cable">Подбор кабеля</b><small data-i18n="tab.cable.sub"></small></button>
+    <button class="card" role="tab" data-tab="heat"><span class="card-art"><svg><use href="#i-heat"/></svg></span><b data-i18n="tab.heat">Нагрев кабеля</b><small data-i18n="tab.heat.sub"></small></button>
+    <button class="card" role="tab" data-tab="drop"><span class="card-art"><svg><use href="#i-drop"/></svg></span><b data-i18n="tab.drop">Потеря напряжения</b><small data-i18n="tab.drop.sub"></small></button>
+    <button class="card" role="tab" data-tab="table"><span class="card-art"><svg><use href="#i-table"/></svg></span><b data-i18n="tab.table">Сечение по потерям</b><small data-i18n="tab.table.sub"></small></button>
+    <button class="card" role="tab" data-tab="colors"><span class="card-art"><svg><use href="#i-colors"/></svg></span><b data-i18n="tab.colors">Маркировка проводов</b><small data-i18n="tab.colors.sub"></small></button>
+    <button class="card" role="tab" data-tab="safety"><span class="card-art"><svg><use href="#i-safety"/></svg></span><b data-i18n="tab.safety">Безопасность</b><small data-i18n="tab.safety.sub"></small></button>
+  </nav>
 
   <main class="container">
 
-    <!-- ===== Вкладка 1: Закон Ома ===== -->
-    <section id="ohm" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.ohm">Ом и мощность</h2>
-      <p class="hint" data-i18n="ohm.hint">Введите <b>любые две</b> величины, остальные посчитаются сами.</p>
+    <!-- ===================== 1. ЗАКОН ОМА ===================== -->
+    <section id="p-ohm" class="panel" role="tabpanel">
+      <h2 data-i18n="tab.ohm">Закон Ома</h2>
+      <p class="hint" data-i18n="ohm.hint"></p>
       <div class="formula">U = I × R &nbsp;|&nbsp; P = U × I</div>
+
+      <!-- Объяснение величин простыми словами -->
+      <h3 data-i18n="ohm.what"></h3>
+      <div class="explain">
+        <div><b class="sym">U</b><strong data-i18n="ohm.u.t"></strong><p data-i18n="ohm.u.d"></p></div>
+        <div><b class="sym">I</b><strong data-i18n="ohm.i.t"></strong><p data-i18n="ohm.i.d"></p></div>
+        <div><b class="sym">R</b><strong data-i18n="ohm.r.t"></strong><p data-i18n="ohm.r.d"></p></div>
+        <div><b class="sym">P</b><strong data-i18n="ohm.p.t"></strong><p data-i18n="ohm.p.d"></p></div>
+      </div>
+
+      <!-- Готовые примеры: data-ex содержит значения полей -->
+      <p class="hint" data-i18n="ohm.examples"></p>
+      <div class="chips">
+        <button type="button" class="chip" data-ex='{"u":230,"p":2000}' data-i18n="ex.kettle"></button>
+        <button type="button" class="chip" data-ex='{"u":12,"p":55}' data-i18n="ex.car"></button>
+        <button type="button" class="chip" data-ex='{"u":5,"i":2}' data-i18n="ex.usb"></button>
+        <button type="button" class="chip" data-ex='{"u":230,"r":26.45}' data-i18n="ex.heater"></button>
+      </div>
+
       <form id="ohm-form" class="grid">
-        <label><span data-i18n="f.u">Напряжение U, В</span> <input type="number" step="any" min="0" name="u"></label>
-        <label><span data-i18n="f.i">Ток I, А</span> <input type="number" step="any" min="0" name="i"></label>
-        <label><span data-i18n="f.r">Сопротивление R, Ом</span> <input type="number" step="any" min="0" name="r"></label>
-        <label><span data-i18n="f.p">Мощность P, Вт</span> <input type="number" step="any" min="0" name="p"></label>
+        <label><span data-i18n="f.u"></span> <input type="number" step="any" min="0" name="u"></label>
+        <label><span data-i18n="f.i"></span> <input type="number" step="any" min="0" name="i"></label>
+        <label><span data-i18n="f.r"></span> <input type="number" step="any" min="0" name="r"></label>
+        <label><span data-i18n="f.p"></span> <input type="number" step="any" min="0" name="p"></label>
         <div class="buttons">
-          <button type="submit" data-i18n="btn.calc">Рассчитать</button>
-          <button type="reset" class="secondary" data-i18n="btn.clear">Очистить</button>
+          <button type="submit" data-i18n="btn.calc"></button>
+          <button type="reset" class="secondary" data-i18n="btn.clear"></button>
         </div>
       </form>
       <div id="ohm-result" class="result" aria-live="polite"></div>
     </section>
 
-    <!-- ===== Вкладка 2: Нагрузка и автомат ===== -->
-    <section id="load" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.load">Нагрузка и автомат</h2>
-      <p class="hint" data-i18n="load.hint">Ток прибора по мощности и номинал автомата (характеристика B — стандарт для жилья в Польше).</p>
+    <!-- ===================== 2. НАГРУЗКА И АВТОМАТ ===================== -->
+    <section id="p-load" class="panel" role="tabpanel">
+      <h2 data-i18n="tab.load"></h2>
+      <p class="hint" data-i18n="load.hint"></p>
       <form id="load-form" class="grid">
-        <label><span data-i18n="load.power">Мощность, Вт</span> <input type="number" step="any" min="0" name="p" required></label>
-        <label><span data-i18n="net.label">Сеть</span>
-          <select name="phase">
-            <option value="1" data-i18n="net.1">Однофазная 230 В</option>
-            <option value="3" data-i18n="net.3">Трёхфазная 400 В</option>
+        <label><span data-i18n="load.power"></span> <input type="number" step="any" min="0" name="p" required></label>
+        <label><span data-i18n="f.sys"></span>
+          <select name="sys">
+            <option value="ac1" data-i18n="sys.ac1"></option>
+            <option value="ac3" data-i18n="sys.ac3"></option>
+            <option value="dc" data-i18n="sys.dc"></option>
           </select>
         </label>
-        <label><span data-i18n="load.cos">cos φ (коэф. мощности)</span>
-          <input type="number" step="0.01" min="0.1" max="1" name="cos" value="0.95" required>
+        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u" value="230" required></label>
+        <label><span data-i18n="f.cos"></span> <input type="number" step="0.01" min="0.1" max="1" name="cos" value="0.95"></label>
+        <label><span data-i18n="load.kind"></span>
+          <select name="kind">
+            <option value="B" data-i18n="kind.B"></option>
+            <option value="C" data-i18n="kind.C"></option>
+            <option value="D" data-i18n="kind.D"></option>
+          </select>
         </label>
-        <div class="buttons"><button type="submit" data-i18n="btn.calc">Рассчитать</button></div>
+        <div class="buttons"><button type="submit" data-i18n="btn.calc"></button></div>
       </form>
       <div id="load-result" class="result" aria-live="polite"></div>
+      <div id="load-gauge" class="gauge"></div>
     </section>
 
-    <!-- ===== Вкладка 3: Подбор кабеля ===== -->
-    <section id="cable" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.cable">Подбор кабеля</h2>
-      <p class="hint" data-i18n="cable.hint">Медь, изоляция ПВХ, 30 °C. Допустимый ток I<sub>z</sub> по PN-HD 60364-5-52 (табл. B.52.2 и B.52.4).
-        Проверка защиты по PN-HD 60364-4-43: I<sub>B</sub> ≤ I<sub>n</sub> ≤ I<sub>z</sub>.</p>
+    <!-- ===================== 3. ПРЕДОХРАНИТЕЛЬ ===================== -->
+    <section id="p-fuse" class="panel" role="tabpanel">
+      <h2 data-i18n="tab.fuse"></h2>
+      <p class="hint" data-i18n="fuse.hint"></p>
+      <form id="fuse-form" class="grid">
+        <label><span data-i18n="fuse.type"></span>
+          <select name="type">
+            <option value="gG" data-i18n="ft.gG"></option>
+            <option value="motor" data-i18n="ft.motor"></option>
+            <option value="dc" data-i18n="ft.dc"></option>
+          </select>
+        </label>
+        <label><span data-i18n="f.ib"></span> <input type="number" step="any" min="0" name="i" required></label>
+        <label><span data-i18n="fuse.iz"></span> <input type="number" step="any" min="0" name="iz"></label>
+        <label data-show="motor"><span data-i18n="fuse.kr"></span> <input type="number" step="0.1" min="1" name="kr" value="6"></label>
+        <label data-show="motor"><span data-i18n="fuse.start"></span>
+          <select name="alpha">
+            <option value="2.5" data-i18n="start.light"></option>
+            <option value="1.8" data-i18n="start.heavy"></option>
+          </select>
+        </label>
+        <div class="buttons"><button type="submit" data-i18n="btn.pick"></button></div>
+      </form>
+      <div id="fuse-result" class="result" aria-live="polite"></div>
+      <div id="fuse-gauge" class="gauge"></div>
+    </section>
+
+    <!-- ===================== 4. ПОДБОР КАБЕЛЯ ===================== -->
+    <section id="p-cable" class="panel" role="tabpanel">
+      <h2 data-i18n="tab.cable"></h2>
+      <p class="hint" data-i18n="cable.hint"></p>
       <form id="cable-form" class="grid">
-        <label><span data-i18n="cable.ib">Ток нагрузки I<sub>B</sub>, А</span> <input type="number" step="any" min="0" name="i" required></label>
-        <label><span data-i18n="cable.method">Способ прокладки</span>
+        <label><span data-i18n="f.ib"></span> <input type="number" step="any" min="0" name="i" required></label>
+        <label><span data-i18n="f.method"></span>
           <select name="method">
-            <option value="A1" data-i18n="m.A1">A1: в трубе в утеплённой стене</option>
-            <option value="B1" data-i18n="m.B1">B1: провода в трубе/канале на стене</option>
-            <option value="B2" data-i18n="m.B2">B2: кабель в трубе/канале на стене</option>
-            <option value="C" data-i18n="m.C" selected>C: кабель на стене или под штукатуркой</option>
+            <option value="A1" data-i18n="m.A1"></option>
+            <option value="B1" data-i18n="m.B1"></option>
+            <option value="B2" data-i18n="m.B2"></option>
+            <option value="C" data-i18n="m.C" selected></option>
+            <option value="E" data-i18n="m.E"></option>
           </select>
         </label>
-        <label><span data-i18n="net.label">Сеть</span>
-          <select name="phase">
-            <option value="2" data-i18n="cable.net1">Однофазная (2 нагруженные жилы)</option>
-            <option value="3" data-i18n="cable.net3">Трёхфазная (3 нагруженные жилы)</option>
+        <label><span data-i18n="f.sys"></span>
+          <select name="sys">
+            <option value="ac1" data-i18n="sys.ac1"></option>
+            <option value="ac3" data-i18n="sys.ac3"></option>
+            <option value="dc" data-i18n="sys.dc"></option>
           </select>
         </label>
-        <div class="buttons"><button type="submit" data-i18n="btn.pick">Подобрать</button></div>
+        <div class="buttons"><button type="submit" data-i18n="btn.pick"></button></div>
       </form>
       <div id="cable-result" class="result" aria-live="polite"></div>
+      <div id="cable-gauge" class="gauge"></div>
     </section>
 
-    <!-- ===== Вкладка 4: Потеря напряжения ===== -->
-    <section id="drop" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.drop">Потеря напряжения</h2>
-      <p class="hint" data-i18n="drop.hint">Рекомендация N SEP-E-002: от счётчика до прибора не больше <b>3%</b>.</p>
-      <div class="formula" data-i18n="drop.formula">1 фаза: ΔU% = 200·L·I·cos φ / (γ·S·U) &nbsp;|&nbsp; 3 фазы: ΔU% = 100·√3·L·I·cos φ / (γ·S·U)</div>
+    <!-- ===================== 5. НАГРЕВ КАБЕЛЯ ===================== -->
+    <section id="p-heat" class="panel" role="tabpanel">
+      <h2 data-i18n="tab.heat"></h2>
+      <p class="hint" data-i18n="heat.hint"></p>
+      <div class="formula">θ = θ<sub>a</sub> + 40 °C × (I / I<sub>z</sub>)² &nbsp;|&nbsp; P = n × I² × R</div>
+      <form id="heat-form" class="grid">
+        <label><span data-i18n="f.current"></span> <input type="number" step="any" min="0" name="i" required></label>
+        <label><span data-i18n="f.sec"></span> <select name="s"></select></label>
+        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l" value="20" required></label>
+        <label><span data-i18n="f.mat"></span>
+          <select name="mat">
+            <option value="cu" data-i18n="mat.cu"></option>
+            <option value="al" data-i18n="mat.al"></option>
+          </select>
+        </label>
+        <label><span data-i18n="f.method"></span>
+          <select name="method">
+            <option value="A1" data-i18n="m.A1"></option>
+            <option value="B1" data-i18n="m.B1"></option>
+            <option value="B2" data-i18n="m.B2"></option>
+            <option value="C" data-i18n="m.C" selected></option>
+            <option value="E" data-i18n="m.E"></option>
+          </select>
+        </label>
+        <label><span data-i18n="f.sys"></span>
+          <select name="sys">
+            <option value="ac1" data-i18n="sys.ac1"></option>
+            <option value="ac3" data-i18n="sys.ac3"></option>
+            <option value="dc" data-i18n="sys.dc"></option>
+          </select>
+        </label>
+        <label><span data-i18n="heat.ins"></span>
+          <select name="ins">
+            <option value="70" data-i18n="ins.pvc"></option>
+            <option value="90" data-i18n="ins.xlpe"></option>
+            <option value="60" data-i18n="ins.rubber"></option>
+            <option value="180" data-i18n="ins.sil"></option>
+          </select>
+        </label>
+        <label><span data-i18n="heat.amb"></span> <input type="number" step="any" name="amb" value="30" required></label>
+        <div class="buttons"><button type="submit" data-i18n="btn.calc"></button></div>
+      </form>
+      <div id="heat-result" class="result" aria-live="polite"></div>
+      <div id="heat-gauge" class="gauge"></div>
+    </section>
+
+    <!-- ===================== 6. ПОТЕРЯ НАПРЯЖЕНИЯ ===================== -->
+    <section id="p-drop" class="panel" role="tabpanel">
+      <h2 data-i18n="tab.drop"></h2>
+      <p class="hint" data-i18n="drop.hint"></p>
+      <div class="formula">DC, AC 1~: ΔU = 2·L·I·cos φ / (γ·S) &nbsp;|&nbsp; AC 3~: ΔU = √3·L·I·cos φ / (γ·S)</div>
       <form id="drop-form" class="grid">
-        <label><span data-i18n="drop.l">Длина линии (в одну сторону) L, м</span> <input type="number" step="any" min="0" name="l" required></label>
-        <label><span data-i18n="f.i">Ток I, А</span> <input type="number" step="any" min="0" name="i" required></label>
-        <label><span data-i18n="drop.s">Сечение жилы S, мм²</span> <input type="number" step="any" min="0.1" name="s" required></label>
-        <label><span>cos φ</span> <input type="number" step="0.01" min="0.1" max="1" name="cos" value="1" required></label>
-        <label><span data-i18n="drop.metal">Материал</span>
-          <select name="metal">
-            <option value="56" data-i18n="metal.cu">Медь (γ = 56)</option>
-            <option value="34" data-i18n="metal.al">Алюминий (γ = 34)</option>
+        <label><span data-i18n="f.sys"></span>
+          <select name="sys">
+            <option value="ac1" data-i18n="sys.ac1"></option>
+            <option value="ac3" data-i18n="sys.ac3"></option>
+            <option value="dc" data-i18n="sys.dc"></option>
           </select>
         </label>
-        <label><span data-i18n="net.label">Сеть</span>
-          <select name="phase">
-            <option value="1" data-i18n="net.1">Однофазная 230 В</option>
-            <option value="3" data-i18n="net.3">Трёхфазная 400 В</option>
+        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u" value="230" required></label>
+        <label><span data-i18n="f.current"></span> <input type="number" step="any" min="0" name="i" required></label>
+        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l" required></label>
+        <label><span data-i18n="f.sec"></span> <input type="number" step="any" min="0.1" name="s" required></label>
+        <label><span data-i18n="f.mat"></span>
+          <select name="mat">
+            <option value="cu" data-i18n="mat.cu"></option>
+            <option value="al" data-i18n="mat.al"></option>
           </select>
         </label>
-        <div class="buttons"><button type="submit" data-i18n="btn.calc">Рассчитать</button></div>
+        <label><span data-i18n="f.cos"></span> <input type="number" step="0.01" min="0.1" max="1" name="cos" value="1"></label>
+        <label><span data-i18n="f.limit"></span>
+          <select name="limit">
+            <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option><option>10</option>
+          </select>
+        </label>
+        <div class="buttons"><button type="submit" data-i18n="btn.calc"></button></div>
       </form>
       <div id="drop-result" class="result" aria-live="polite"></div>
+      <div id="drop-gauge" class="gauge"></div>
     </section>
 
-    <!-- ===== Вкладка 5: Маркировка проводов ===== -->
-    <section id="colors" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.colors">Маркировка проводов</h2>
-      <p class="hint" data-i18n="colors.hint">По PN-EN 60445. Старые польские проводки (до ~2004 г.) могут иметь другие цвета: например, ноль/PEN бывал жёлто-зелёным.</p>
+    <!-- ===================== 7. СЕЧЕНИЕ ПО ПОТЕРЯМ (таблица) ===================== -->
+    <section id="p-table" class="panel" role="tabpanel">
+      <h2 data-i18n="tab.table"></h2>
+      <p class="hint" data-i18n="table.hint"></p>
+      <form id="table-form" class="grid">
+        <label><span data-i18n="f.sys"></span>
+          <select name="sys">
+            <option value="dc" data-i18n="sys.dc"></option>
+            <option value="ac1" data-i18n="sys.ac1"></option>
+            <option value="ac3" data-i18n="sys.ac3"></option>
+          </select>
+        </label>
+        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u" value="24" required></label>
+        <label><span data-i18n="f.current"></span> <input type="number" step="any" min="0" name="i" value="30" required></label>
+        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l" value="10" required></label>
+        <label><span data-i18n="f.mat"></span>
+          <select name="mat">
+            <option value="cu" data-i18n="mat.cu"></option>
+            <option value="al" data-i18n="mat.al"></option>
+          </select>
+        </label>
+        <label><span data-i18n="f.cos"></span> <input type="number" step="0.01" min="0.1" max="1" name="cos" value="1"></label>
+        <label><span data-i18n="f.limit"></span>
+          <select name="limit">
+            <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option><option>10</option>
+          </select>
+        </label>
+      </form>
+      <div id="table-out" class="dtable" aria-live="polite"></div>
+      <div id="table-gauge" class="gauge"></div>
+      <p class="hint small" data-i18n="table.legend"></p>
+    </section>
+
+    <!-- ===================== 8. МАРКИРОВКА ПРОВОДОВ ===================== -->
+    <section id="p-colors" class="panel" role="tabpanel">
+      <h2 data-i18n="tab.colors"></h2>
+      <p class="hint" data-i18n="colors.hint"></p>
       <table>
-        <thead><tr><th data-i18n="th.color">Цвет</th><th data-i18n="th.use">Назначение</th><th data-i18n="th.mark">Обозначение</th></tr></thead>
+        <thead><tr><th data-i18n="th.color"></th><th data-i18n="th.use"></th><th data-i18n="th.mark"></th></tr></thead>
         <tbody>
-          <tr><td><span class="wire" style="background:#7b4a2a"></span><span data-i18n="c.brown">Коричневый</span></td><td data-i18n="u.phase">Фаза</td><td>L / L1</td></tr>
-          <tr><td><span class="wire" style="background:#111"></span><span data-i18n="c.black">Чёрный</span></td><td data-i18n="u.phase">Фаза</td><td>L2</td></tr>
-          <tr><td><span class="wire" style="background:#888"></span><span data-i18n="c.grey">Серый</span></td><td data-i18n="u.phase">Фаза</td><td>L3</td></tr>
-          <tr><td><span class="wire" style="background:#2f7fd8"></span><span data-i18n="c.blue">Синий</span></td><td data-i18n="u.n">Нейтраль</td><td>N</td></tr>
-          <tr><td><span class="wire wire--pe"></span><span data-i18n="c.pe">Жёлто-зелёный</span></td><td data-i18n="u.pe">Защитный проводник</td><td>PE</td></tr>
-          <tr><td><span class="wire wire--pen"></span><span data-i18n="c.pen">Жёлто-зелёный + синие концы</span></td><td data-i18n="u.pen">Совмещённый N и PE (система TN-C)</td><td>PEN</td></tr>
+          <tr><td><span class="wire" style="background:#7b4a2a"></span><span data-i18n="c.brown"></span></td><td data-i18n="u.phase"></td><td>L / L1</td></tr>
+          <tr><td><span class="wire" style="background:#111"></span><span data-i18n="c.black"></span></td><td data-i18n="u.phase"></td><td>L2</td></tr>
+          <tr><td><span class="wire" style="background:#888"></span><span data-i18n="c.grey"></span></td><td data-i18n="u.phase"></td><td>L3</td></tr>
+          <tr><td><span class="wire" style="background:#2f7fd8"></span><span data-i18n="c.blue"></span></td><td data-i18n="u.n"></td><td>N</td></tr>
+          <tr><td><span class="wire wire--pe"></span><span data-i18n="c.pe"></span></td><td data-i18n="u.pe"></td><td>PE</td></tr>
+          <tr><td><span class="wire wire--pen"></span><span data-i18n="c.pen"></span></td><td data-i18n="u.pen"></td><td>PEN</td></tr>
+          <tr><td><span class="wire" style="background:#e02424"></span><span data-i18n="c.dcp"></span></td><td data-i18n="u.dcp"></td><td>L+</td></tr>
+          <tr><td><span class="wire" style="background:#111"></span><span data-i18n="c.dcm"></span></td><td data-i18n="u.dcm"></td><td>L−</td></tr>
         </tbody>
       </table>
-      <p class="warning" data-i18n="colors.warn">⚠ Цвет — подсказка, а не гарантия! Всегда проверяйте отсутствие напряжения тестером.</p>
+      <p class="hint small" data-i18n="colors.dcnote"></p>
+      <p class="warning" data-i18n="colors.warn"></p>
     </section>
 
-    <!-- ===== Вкладка 6: Безопасность и польские нормы ===== -->
-    <section id="safety" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.safety">Безопасность и нормы</h2>
-
-      <h3 data-i18n="safety.h5">5 правил перед работой (PN-EN 50110-1)</h3>
+    <!-- ===================== 9. БЕЗОПАСНОСТЬ ===================== -->
+    <section id="p-safety" class="panel" role="tabpanel">
+      <h2 data-i18n="tab.safety"></h2>
+      <h3 data-i18n="safety.h5"></h3>
       <ol class="rules">
-        <li data-i18n="r1"><b>Отключите</b> напряжение со всех сторон.</li>
-        <li data-i18n="r2"><b>Заблокируйте</b> от повторного включения и повесьте табличку «Nie załączać! Pracują ludzie».</li>
-        <li data-i18n="r3"><b>Проверьте</b> отсутствие напряжения исправным указателем.</li>
-        <li data-i18n="r4"><b>Заземлите и закоротите</b> токоведущие части, если требуется.</li>
-        <li data-i18n="r5"><b>Оградите</b> соседние части, находящиеся под напряжением.</li>
+        <li data-i18n="r1"></li><li data-i18n="r2"></li><li data-i18n="r3"></li><li data-i18n="r4"></li><li data-i18n="r5"></li>
       </ol>
-
-      <h3 data-i18n="safety.hpl">Что требует закон в Польше</h3>
+      <h3 data-i18n="safety.hv"></h3>
       <ul class="rules">
-        <li data-i18n="l1"><b>Удостоверение SEP.</b> Для работы с установками нужно świadectwo kwalifikacyjne: группа G1, категория <b>E</b> (эксплуатация) или <b>D</b> (надзор). Основание: Prawo energetyczne, art. 54.</li>
-        <li data-i18n="l2"><b>УЗО 30 мА</b> (wyłącznik różnicowoprądowy) обязательно для розеток до 32 А и для ванных (PN-HD 60364-4-41 и 60364-7-701).</li>
-        <li data-i18n="l3"><b>Проверка проводки</b> в здании — не реже одного раза в 5 лет, с замерами сопротивления изоляции и эффективности защиты (Prawo budowlane, art. 62).</li>
-        <li data-i18n="l4"><b>Новые здания</b> — только система с отдельным защитным проводником PE (TN-S или TT), требование rozporządzenia w sprawie warunków technicznych, jakim powinny odpowiadać budynki.</li>
+        <li data-i18n="v1"></li><li data-i18n="v2"></li><li data-i18n="v3"></li>
       </ul>
-
-      <p class="warning" data-i18n="sos">Экстренные номера в Польше: <b>112</b> — общий, <b>999</b> — скорая помощь, <b>991</b> — аварийная служба энергосети.</p>
+      <h3 data-i18n="safety.hpl"></h3>
+      <ul class="rules">
+        <li data-i18n="l1"></li><li data-i18n="l2"></li><li data-i18n="l3"></li><li data-i18n="l4"></li><li data-i18n="l5"></li>
+      </ul>
+      <p class="warning" data-i18n="sos"></p>
     </section>
 
   </main>
 
-  <footer class="footer">
-    <p data-i18n="footer">Расчёты носят справочный характер. Окончательный выбор оборудования — по действующим нормам PN-HD 60364 и проекту.</p>
-  </footer>
+  <footer class="footer"><p data-i18n="footer"></p></footer>
 
-  <!-- Порядок важен: сначала словарь переводов, потом логика сайта -->
+  <!-- Порядок важен: словарь → фон → логика -->
   <script src="js/i18n.js"></script>
+  <script src="js/bg.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
