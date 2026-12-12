@@ -624,3 +624,6 @@ label.check input { width: 20px; height: 20px; accent-color: var(--head); }
 .welcome-sub { color: var(--muted); font-size: .9rem; margin: 0 0 16px; }
 .welcome .opts button { font-size: 1.05rem; min-height: 50px; }
 @media (prefers-reduced-motion: reduce) { .welcome, .welcome.bye { animation: none; } }
+/* Логотип ZEUS */
+.welcome-brand { font: 800 2.4rem/1 "Exo 2", sans-serif; letter-spacing: .25em; padding-left: .25em; color: var(--strong); text-shadow: 0 0 calc(18px * var(--glow-k)) var(--cyan); margin-top: 6px; }
+.topbar h1[data-i18n="menu.title"] { letter-spacing: .25em; }

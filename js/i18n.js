@@ -11,7 +11,7 @@
 const I18N = {
   // ===================================================================
   ru: {
-    'title': 'Электрик-Помощник — калькуляторы и справочник',
+    'title': 'ZEUS — калькуляторы для электриков',
     'tab.ohm': 'Закон Ома', 'tab.ohm.sub': 'Напряжение, ток, сопротивление и мощность — простыми словами',
     'tab.load': 'Нагрузка и автомат', 'tab.load.sub': 'Ток оборудования и подходящий автомат',
     'tab.fuse': 'Подбор предохранителя', 'tab.fuse.sub': 'gG, двигатели и постоянный ток',
@@ -141,7 +141,7 @@ const I18N = {
     'sos': 'Экстренные номера в Польше: <b>112</b> — общий, <b>999</b> — скорая помощь, <b>991</b> — аварийная служба энергосети.',
     'footer': 'Расчёты носят справочный характер. Для ответственных объектов оборудование выбирают по нормам PN-HD 60364 и проекту.',
 
-    'menu.title': 'Выберите инструмент',
+    'menu.title': 'ZEUS',
     'nav.back': 'Назад к выбору вкладок',
     'set.title': 'Настройки',
     'set.lang': 'Язык',
@@ -311,7 +311,7 @@ const I18N = {
 
   // ===================================================================
   pl: {
-    'title': 'Pomocnik Elektryka — kalkulatory i poradnik',
+    'title': 'ZEUS — kalkulatory dla elektryków',
     'tab.ohm': 'Prawo Ohma', 'tab.ohm.sub': 'Napięcie, prąd, rezystancja i moc — po ludzku',
     'tab.load': 'Obciążenie i wyłącznik', 'tab.load.sub': 'Prąd odbiornika i dobór wyłącznika',
     'tab.fuse': 'Dobór bezpiecznika', 'tab.fuse.sub': 'gG, silniki i prąd stały',
@@ -441,7 +441,7 @@ const I18N = {
     'sos': 'Numery alarmowe w Polsce: <b>112</b> — ogólny, <b>999</b> — pogotowie ratunkowe, <b>991</b> — pogotowie energetyczne.',
     'footer': 'Obliczenia mają charakter orientacyjny. W odpowiedzialnych obiektach urządzenia dobiera się wg norm PN-HD 60364 i projektu.',
 
-    'menu.title': 'Wybierz narzędzie',
+    'menu.title': 'ZEUS',
     'nav.back': 'Powrót do wyboru',
     'set.title': 'Ustawienia',
     'set.lang': 'Język',
@@ -611,7 +611,7 @@ const I18N = {
 
   // ===================================================================
   en: {
-    'title': "Electrician's Helper — calculators and reference",
+    'title': 'ZEUS — calculators for electricians',
     'tab.ohm': "Ohm's law", 'tab.ohm.sub': 'Voltage, current, resistance and power — in plain words',
     'tab.load': 'Load & breaker', 'tab.load.sub': 'Equipment current and the right breaker',
     'tab.fuse': 'Fuse selection', 'tab.fuse.sub': 'gG, motors and DC',
@@ -741,7 +741,7 @@ const I18N = {
     'sos': 'Emergency numbers in Poland: <b>112</b> — general, <b>999</b> — ambulance, <b>991</b> — power grid emergency.',
     'footer': 'Calculations are for reference only. For critical installations, select equipment according to PN-HD 60364 and the design.',
 
-    'menu.title': 'Choose a tool',
+    'menu.title': 'ZEUS',
     'nav.back': 'Back to tools',
     'set.title': 'Settings',
     'set.lang': 'Language',
@@ -911,7 +911,7 @@ const I18N = {
 
   // ===================================================================
   de: {
-    'title': 'Elektriker-Helfer — Rechner und Nachschlagewerk',
+    'title': 'ZEUS — Rechner für Elektriker',
     'tab.ohm': 'Ohmsches Gesetz', 'tab.ohm.sub': 'Spannung, Strom, Widerstand und Leistung — einfach erklärt',
     'tab.load': 'Last & LS-Schalter', 'tab.load.sub': 'Gerätestrom und passender LS-Schalter',
     'tab.fuse': 'Sicherungsauswahl', 'tab.fuse.sub': 'gG, Motoren und Gleichstrom',
@@ -1041,7 +1041,7 @@ const I18N = {
     'sos': 'Notrufnummern in Polen: <b>112</b> — allgemein, <b>999</b> — Rettungsdienst, <b>991</b> — Störungsdienst des Stromnetzes.',
     'footer': 'Die Berechnungen dienen nur zur Orientierung. Bei wichtigen Anlagen erfolgt die Auswahl nach PN-HD 60364 und Planung.',
 
-    'menu.title': 'Werkzeug wählen',
+    'menu.title': 'ZEUS',
     'nav.back': 'Zurück zur Auswahl',
     'set.title': 'Einstellungen',
     'set.lang': 'Sprache',
@@ -1211,7 +1211,7 @@ const I18N = {
 
   // ===================================================================
   uk: {
-    'title': 'Помічник електрика — калькулятори та довідник',
+    'title': 'ZEUS — калькулятори для електриків',
     'tab.ohm': 'Закон Ома', 'tab.ohm.sub': 'Напруга, струм, опір і потужність — простими словами',
     'tab.load': 'Навантаження і автомат', 'tab.load.sub': 'Струм обладнання і відповідний автомат',
     'tab.fuse': 'Підбір запобіжника', 'tab.fuse.sub': 'gG, двигуни і постійний струм',
@@ -1341,7 +1341,7 @@ const I18N = {
     'sos': 'Екстрені номери в Польщі: <b>112</b> — загальний, <b>999</b> — швидка допомога, <b>991</b> — аварійна служба енергомережі.',
     'footer': 'Розрахунки мають довідковий характер. Для відповідальних об’єктів обладнання обирають за нормами PN-HD 60364 і проєктом.',
 
-    'menu.title': 'Оберіть інструмент',
+    'menu.title': 'ZEUS',
     'nav.back': 'Назад до вибору',
     'set.title': 'Налаштування',
     'set.lang': 'Мова',
