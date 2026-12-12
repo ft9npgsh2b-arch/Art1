@@ -52,7 +52,7 @@
   }
   [[182, 36, -0.6], [176, 52, 0.2], [164, 84, 3.5], [188, 120, 0.1], [146, 152, 3.7], [156, 70, 3.1], [206, 60, -0.3], [140, 178, 3.2],
    [154, 466, 3.4], [178, 474, 0.0], [136, 540, 3.6], [160, 546, 0.2], [122, 576, 3.0], [170, 500, -0.4], [146, 512, 3.3]]
-    .forEach(([x, y, a]) => add(crack(x, y, a, 5, true), 'thin'));
+    .forEach(([x, y, a]) => add(crack(x, y, a, 5, true), 'crack'));
 
   // ===================== ЛИЦО (левая половина, отражается) =====================
   both('M94 246C106 232 128 226 147 237');                       // верх тяжёлой брови
@@ -118,4 +118,18 @@
   lock(150, 344, 90, 18, 1);
 
   svg.innerHTML = out.join('');
+
+  // Длина каждой трещины — чтобы «разряд» пробегал по ней от начала до конца (stroke-dasharray)
+  svg.querySelectorAll('.crack').forEach(p => p.style.setProperty('--len', Math.ceil(p.getTotalLength())));
+
+  // Время от времени молния мягко вспыхивает (если не включено «меньше движения»)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const flash = () => {
+      svg.classList.remove('flash');
+      void svg.getBoundingClientRect();     // перезапуск анимации
+      svg.classList.add('flash');
+      setTimeout(flash, 7000 + Math.random() * 7000);   // следующая вспышка через 7–14 с
+    };
+    setTimeout(flash, 2500);
+  }
 })();

@@ -24,7 +24,15 @@ function showScreen(id) {
   titleEl.dataset.i18n = tool ? 'tab.' + tool : 'menu.title';
   titleEl.innerHTML = t(titleEl.dataset.i18n);
   window.scrollTo(0, 0);
+  // Анимация входа: снимаем класс и ставим снова, чтобы анимация проигралась ещё раз
+  const shown = document.getElementById(tool ? 'p-' + tool : 'p-menu');
+  shown.classList.remove('enter');
+  void shown.offsetWidth;            // «перезапуск» анимации: браузер пересчитывает элемент
+  shown.classList.add('enter');
 }
+// Номер карточки — для задержки появления «волной»
+document.querySelectorAll('.card[data-tab]').forEach((card, n) => card.style.setProperty('--i', n));
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;   // «меньше движения» в настройках
 const currentScreen = () => location.hash.slice(1);
 document.querySelectorAll('.card[data-tab]').forEach(card =>
   card.addEventListener('click', () => { location.hash = card.dataset.tab; }));
@@ -76,6 +84,7 @@ function showResult(id, buildLines, isError = false) {
 }
 function showError(id, key, gaugeId) {
   if (gaugeId) clearView(gaugeId);
+  ['-wire', '-breaker'].forEach(suf => { const el = document.getElementById(id.replace('-result', suf)); if (el) clearView(el.id); });
   showResult(id, () => [t(key)], true);
 }
 const given = parts => `<span class="given">${t('res.given')}: ${parts.filter(Boolean).join(' · ')}</span>`;
@@ -147,7 +156,20 @@ function renderGauge(id, spec) {
   el.spec = spec;
   const pos = v => Math.max(0, Math.min(100, (v - spec.min) / (spec.max - spec.min) * 100));
   el.querySelector('.g-title').textContent = spec.title;
-  el.querySelector('.g-val').textContent = spec.text;
+  // Цифра «набегает» от прошлого значения к новому (при перетаскивании — сразу)
+  const valEl = el.querySelector('.g-val');
+  const from = el.shown ?? spec.min;
+  cancelAnimationFrame(el.raf);
+  if (spec.format && !REDUCED && !el.classList.contains('dragging') && Math.abs(from - spec.value) > 1e-9) {
+    const start = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - start) / 700), ease = 1 - (1 - k) ** 3;
+      valEl.textContent = spec.format(from + (spec.value - from) * ease);
+      if (k < 1) el.raf = requestAnimationFrame(step);
+    };
+    el.raf = requestAnimationFrame(step);
+  } else valEl.textContent = spec.text;
+  el.shown = spec.value;
   el.querySelector('.g-caption').textContent = spec.caption;
   el.querySelector('.g-drag').textContent = spec.onDrag ? '⟷ ' + t('g.drag') : '';
   el.querySelector('.g-track').style.background =
@@ -167,7 +189,7 @@ const zone = (value, zones) => t((zones.find(([upTo]) => value <= upTo) || zones
 const LOAD_STOPS = [[0, GREEN], [65, GREEN], [85, YELLOW], [100, ORANGE], [108, RED], [120, RED]];
 function loadGauge(id, titleKey, percent, onDrag) {
   showGauge(id, () => ({
-    title: t(titleKey), value: percent, text: `${fmt(percent, 0)}%`,
+    title: t(titleKey), value: percent, text: `${fmt(percent, 0)}%`, format: v => `${fmt(v, 0)}%`,
     min: 0, max: 120, stops: LOAD_STOPS,
     ticks: [[0, '0%'], [50, '50%'], [80, '80%'], [100, '100%']],
     caption: zone(percent, [[80, 'g.ok'], [100, 'g.warn'], [Infinity, 'g.bad']]),
@@ -178,12 +200,48 @@ const dropStops = (L, max) => [[0, GREEN], [0.6 * L, GREEN], [0.85 * L, YELLOW],
 function dropGauge(id, title, pct, L, onDrag, captionOverride) {
   const max = 2 * L;
   showGauge(id, () => ({
-    title: typeof title === 'function' ? title() : t(title), value: pct, text: `${fmt(pct)}%`,
+    title: typeof title === 'function' ? title() : t(title), value: pct, text: `${fmt(pct)}%`, format: v => `${fmt(v)}%`,
     min: 0, max, stops: dropStops(L, max),
     ticks: [[0, '0%'], [L / 2, fmt(L / 2, 1) + '%'], [L, L + '%'], [max, max + '%']],
     caption: captionOverride ? captionOverride() : zone(pct, [[0.85 * L, 'drop.ok'], [L, 'drop.warn'], [Infinity, 'drop.bad']]),
     onDrag,
   }));
+}
+
+// ===================================================================
+// АНИМАЦИЯ: ток по кабелю. ratio — насколько ток велик (1 = предельный), color — цвет провода
+// ===================================================================
+function showWire(id, ratio, color, left, right) {
+  setView(id, () => {
+    const el = document.getElementById(id);
+    if (!el.querySelector('.wire-core')) el.innerHTML = '<span class="wire-end l"></span><div class="wire-core"><i></i></div><span class="wire-end r"></span>';
+    el.style.setProperty('--c', color);
+    el.style.setProperty('--dur', `${Math.max(0.25, 2.4 / Math.max(ratio, 0.08)).toFixed(2)}s`);  // больше ток — быстрее частицы
+    el.querySelector('.l').textContent = left;
+    el.querySelector('.r').textContent = right;
+  });
+}
+
+// АНИМАЦИЯ: рисованный автомат. При перегрузке рычажок «выбивает» вниз, проскакивает искра
+function showBreaker(id, label, tripped) {
+  setView(id, () => {
+    const el = document.getElementById(id);
+    if (!el.querySelector('svg')) {
+      el.innerHTML = `<svg viewBox="0 0 80 120" aria-hidden="true">
+          <rect x="6" y="4" width="68" height="112" rx="7" class="b-body"/>
+          <circle cx="24" cy="14" r="4" class="b-screw"/><circle cx="56" cy="14" r="4" class="b-screw"/>
+          <text x="40" y="36" class="b-label"></text>
+          <rect x="28" y="44" width="24" height="42" rx="4" class="b-slot"/>
+          <rect x="31" y="47" width="18" height="16" rx="3" class="b-lever"/>
+          <rect x="30" y="94" width="20" height="6" rx="2" class="b-led"/>
+          <g class="b-spark"><path d="M40 58l-14-12M40 58l14-12M40 58l-18 2M40 58l18 2M40 58l-8-18M40 58l8-18"/></g>
+        </svg><p class="b-cap"></p>`;
+    }
+    el.querySelector('.b-label').textContent = label;
+    el.querySelector('.b-cap').textContent = t(tripped ? 'brk.off' : 'brk.on');
+    // Класс ставим со следующего кадра, чтобы переход рычажка проигрался
+    requestAnimationFrame(() => el.classList.toggle('tripped', tripped));
+  });
 }
 
 // ===================================================================
@@ -335,6 +393,7 @@ function runLoad(s) {
     s.sys === 'dc' ? `<span class="note">${t('load.dc')}</span>` : '',
     manual(s),
   ], percent > 100);
+  showBreaker('load-breaker', `${s.kind}${rating}`, percent > 100);
   loadGauge('load-gauge', 'g.load', percent, v => {
     s.fixed = rating; s.dragged = true;
     s.p = powerFromCurrent(rating * Math.max(v, 1) / 100, s.u, s.sys, s.cos);
@@ -460,8 +519,9 @@ function runHeat(s) {
     manual(s),
   ], theta > T_MAX);
 
+  showWire('heat-wire', s.i / iz, colorAt([[0, GREEN], [49, GREEN], [63, YELLOW], [70, ORANGE], [77, RED], [100, RED]], theta), A(s.i), DEG(theta));
   showGauge('heat-gauge', () => ({
-    title: t('g.heat'), value: theta, text: DEG(theta), min: 0, max: 100,
+    title: t('g.heat'), value: theta, text: DEG(theta), format: DEG, min: 0, max: 100,
     stops: [[0, GREEN], [49, GREEN], [63, YELLOW], [70, ORANGE], [77, RED], [100, RED]],
     ticks: [[0, '0 °C'], [35, '35 °C'], [70, '70 °C'], [100, '100 °C']],
     caption: zone(theta, [[60, 'heat.ok'], [70, 'heat.warn'], [Infinity, 'heat.bad']]),
@@ -493,6 +553,7 @@ function runDrop(s) {
     `<span class="note">${t('drop.note')}</span>`,
     manual(s),
   ], !ok);
+  showWire('drop-wire', s.i / 32, colorAt(dropStops(s.L, 2 * s.L), pct), V(s.u), V(s.u - du));
   dropGauge('drop-gauge', 'g.drop', pct, s.L, v => {
     // обратная формула: L = ΔU% × U × γ × S / (k × I × cos φ × 100)
     const pctT = Math.max(v, 0.05);
