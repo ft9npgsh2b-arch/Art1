@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <!--
-  index.html — «скелет» сайта.
-  Сверху: меню языка и ряд карточек-вкладок (листаются слева направо).
-  Ниже: панели вкладок — видна только одна, какая — решает js/app.js.
-  Сзади: живой фон <canvas id="bg"> — его рисует js/bg.js.
-
-  ПЕРЕВОД: у каждой надписи атрибут data-i18n="ключ", тексты лежат в js/i18n.js.
+  index.html — «скелет» сайта. Устроен как приложение:
+    • верхняя полоса: стрелка «назад», название экрана, шестерёнка настроек;
+    • экран-меню (p-menu) с карточками инструментов;
+    • экраны инструментов (p-ohm, p-load, …) — виден только один;
+    • окно настроек (язык и тема).
+  Какой экран показать, решает js/app.js по адресу: #ohm, #cable… (пусто или #menu — меню).
+  Тексты — в js/i18n.js (атрибут data-i18n="ключ"). Фон рисует js/bg.js.
 -->
 <html lang="ru">
 <head>
@@ -13,19 +14,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Калькуляторы для электриков: закон Ома, автомат, предохранитель, сечение кабеля, нагрев кабеля, потеря напряжения. AC и DC, нормы PN-HD 60364.">
   <title>Электрик-Помощник — калькуляторы и справочник</title>
-  <meta name="claude:search" content="Неоновый сайт-инструмент для электриков в стиле киберпанк с живым фоном печатной платы. Девять вкладок-карточек: закон Ома с объяснением, нагрузка и автомат, подбор предохранителя, подбор кабеля, нагрев кабеля, потеря напряжения, таблица сечений по потерям, маркировка проводов и безопасность. Светящиеся шкалы от зелёного к красному, AC и DC, пять языков.">
-  <!-- Шрифты: Exo 2 (технический, есть кириллица) и JetBrains Mono (для чисел и формул) -->
+  <meta name="claude:search" content="Неоновое приложение-калькулятор для электриков в стиле киберпанк с живым фоном из греческого меандра. Экран-меню с девятью карточками: закон Ома, нагрузка и автомат, предохранитель, подбор кабеля по току и длине, нагрев кабеля, потеря напряжения, таблица сечений, маркировка проводов, безопасность. Светящиеся шкалы, AC и DC, тёмная и светлая тема, пять языков.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
+  <!-- Тема ставится до отрисовки, чтобы светлая тема не «мигала» тёмной при загрузке -->
+  <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
 </head>
 <body>
 
-  <!-- Живой фон: печатная плата с бегущими импульсами -->
   <canvas id="bg" aria-hidden="true"></canvas>
 
-  <!-- ===== Эмблемы (SVG-символы). Описаны один раз, используются через <use href="#..."> ===== -->
+  <!-- ===== Эмблемы (SVG-символы) ===== -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-ohm" viewBox="0 0 24 24"><path d="M4 20h5v-2.5a7 7 0 1 1 6 0V20h5"/></symbol>
     <symbol id="i-load" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><rect x="9" y="6" width="6" height="7" rx="1"/><path d="M12 8v3M12 16v3"/></symbol>
@@ -33,46 +34,39 @@
     <symbol id="i-cable" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="8.8" cy="10" r="2.6"/><circle cx="15.2" cy="10" r="2.6"/><circle cx="12" cy="15.6" r="2.6"/></symbol>
     <symbol id="i-heat" viewBox="0 0 24 24"><path d="M9 14.5V5a3 3 0 0 1 6 0v9.5a4.5 4.5 0 1 1-6 0z"/><path d="M12 9v8"/><path d="M18 5c1 1 1 2 0 3s-1 2 0 3M21 5c1 1 1 2 0 3s-1 2 0 3"/></symbol>
     <symbol id="i-drop" viewBox="0 0 24 24"><path d="M13 2L5 13h6l-1 9 8-12h-6z"/></symbol>
-    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 9h18M3 14.5h18M9.5 3.5v17"/><path d="M5 11.7l1.3 0"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 9h18M3 14.5h18M9.5 3.5v17"/></symbol>
     <symbol id="i-colors" viewBox="0 0 24 24"><path d="M3 6c6 0 10 4 18 4M3 12h18M3 18c6 0 10-4 18-4"/></symbol>
     <symbol id="i-safety" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M13 6.5l-3.5 6h3l-1 5 3.5-6h-3z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/><circle cx="12" cy="12" r="7"/></symbol>
   </svg>
 
-  <!-- ===== Верхняя строка: стрелки прокрутки карточек и меню языка ===== -->
-  <div class="topline">
-    <button class="arrow" id="prev" aria-label="←">‹</button>
-    <button class="arrow" id="next" aria-label="→">›</button>
-    <select id="lang" aria-label="Язык">
-      <option value="ru">RU&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Русский</option>
-      <option value="pl">PL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Polski</option>
-      <option value="en">EN&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;English</option>
-      <option value="de">DE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Deutsch</option>
-      <option value="uk">UA&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Українська</option>
-    </select>
-  </div>
-
-  <!-- ===== Карточки-вкладки. data-tab — id панели, которую карточка открывает ===== -->
-  <nav class="cards" role="tablist" aria-label="Разделы">
-    <button class="card" role="tab" data-tab="ohm"><span class="card-art"><svg><use href="#i-ohm"/></svg></span><b data-i18n="tab.ohm">Закон Ома</b><small data-i18n="tab.ohm.sub"></small></button>
-    <button class="card" role="tab" data-tab="load"><span class="card-art"><svg><use href="#i-load"/></svg></span><b data-i18n="tab.load">Нагрузка и автомат</b><small data-i18n="tab.load.sub"></small></button>
-    <button class="card" role="tab" data-tab="fuse"><span class="card-art"><svg><use href="#i-fuse"/></svg></span><b data-i18n="tab.fuse">Предохранитель</b><small data-i18n="tab.fuse.sub"></small></button>
-    <button class="card" role="tab" data-tab="cable"><span class="card-art"><svg><use href="#i-cable"/></svg></span><b data-i18n="tab.cable">Подбор кабеля</b><small data-i18n="tab.cable.sub"></small></button>
-    <button class="card" role="tab" data-tab="heat"><span class="card-art"><svg><use href="#i-heat"/></svg></span><b data-i18n="tab.heat">Нагрев кабеля</b><small data-i18n="tab.heat.sub"></small></button>
-    <button class="card" role="tab" data-tab="drop"><span class="card-art"><svg><use href="#i-drop"/></svg></span><b data-i18n="tab.drop">Потеря напряжения</b><small data-i18n="tab.drop.sub"></small></button>
-    <button class="card" role="tab" data-tab="table"><span class="card-art"><svg><use href="#i-table"/></svg></span><b data-i18n="tab.table">Сечение по потерям</b><small data-i18n="tab.table.sub"></small></button>
-    <button class="card" role="tab" data-tab="colors"><span class="card-art"><svg><use href="#i-colors"/></svg></span><b data-i18n="tab.colors">Маркировка проводов</b><small data-i18n="tab.colors.sub"></small></button>
-    <button class="card" role="tab" data-tab="safety"><span class="card-art"><svg><use href="#i-safety"/></svg></span><b data-i18n="tab.safety">Безопасность</b><small data-i18n="tab.safety.sub"></small></button>
-  </nav>
+  <!-- ===== Верхняя полоса ===== -->
+  <header class="topbar">
+    <button class="icon-btn" id="back" hidden data-i18n-aria="nav.back"><svg><use href="#i-back"/></svg></button>
+    <h1 id="screen-title" data-i18n="menu.title">Выберите инструмент</h1>
+    <button class="icon-btn" id="gear" data-i18n-aria="set.title"><svg><use href="#i-gear"/></svg></button>
+  </header>
 
   <main class="container">
 
+    <!-- ===================== МЕНЮ ===================== -->
+    <section id="p-menu" class="menu">
+      <button class="card" data-tab="ohm"><span class="card-art"><svg><use href="#i-ohm"/></svg></span><b data-i18n="tab.ohm"></b><small data-i18n="tab.ohm.sub"></small></button>
+      <button class="card" data-tab="load"><span class="card-art"><svg><use href="#i-load"/></svg></span><b data-i18n="tab.load"></b><small data-i18n="tab.load.sub"></small></button>
+      <button class="card" data-tab="fuse"><span class="card-art"><svg><use href="#i-fuse"/></svg></span><b data-i18n="tab.fuse"></b><small data-i18n="tab.fuse.sub"></small></button>
+      <button class="card" data-tab="cable"><span class="card-art"><svg><use href="#i-cable"/></svg></span><b data-i18n="tab.cable"></b><small data-i18n="tab.cable.sub"></small></button>
+      <button class="card" data-tab="heat"><span class="card-art"><svg><use href="#i-heat"/></svg></span><b data-i18n="tab.heat"></b><small data-i18n="tab.heat.sub"></small></button>
+      <button class="card" data-tab="drop"><span class="card-art"><svg><use href="#i-drop"/></svg></span><b data-i18n="tab.drop"></b><small data-i18n="tab.drop.sub"></small></button>
+      <button class="card" data-tab="table"><span class="card-art"><svg><use href="#i-table"/></svg></span><b data-i18n="tab.table"></b><small data-i18n="tab.table.sub"></small></button>
+      <button class="card" data-tab="colors"><span class="card-art"><svg><use href="#i-colors"/></svg></span><b data-i18n="tab.colors"></b><small data-i18n="tab.colors.sub"></small></button>
+      <button class="card" data-tab="safety"><span class="card-art"><svg><use href="#i-safety"/></svg></span><b data-i18n="tab.safety"></b><small data-i18n="tab.safety.sub"></small></button>
+    </section>
+
     <!-- ===================== 1. ЗАКОН ОМА ===================== -->
-    <section id="p-ohm" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.ohm">Закон Ома</h2>
+    <section id="p-ohm" class="panel" hidden>
       <p class="hint" data-i18n="ohm.hint"></p>
       <div class="formula">U = I × R &nbsp;|&nbsp; P = U × I</div>
-
-      <!-- Объяснение величин простыми словами -->
       <h3 data-i18n="ohm.what"></h3>
       <div class="explain">
         <div><b class="sym">U</b><strong data-i18n="ohm.u.t"></strong><p data-i18n="ohm.u.d"></p></div>
@@ -80,16 +74,13 @@
         <div><b class="sym">R</b><strong data-i18n="ohm.r.t"></strong><p data-i18n="ohm.r.d"></p></div>
         <div><b class="sym">P</b><strong data-i18n="ohm.p.t"></strong><p data-i18n="ohm.p.d"></p></div>
       </div>
-
-      <!-- Готовые примеры: data-ex содержит значения полей -->
       <p class="hint" data-i18n="ohm.examples"></p>
-      <div class="chips">
+      <div class="chips" data-form="ohm-form">
         <button type="button" class="chip" data-ex='{"u":230,"p":2000}' data-i18n="ex.kettle"></button>
         <button type="button" class="chip" data-ex='{"u":12,"p":55}' data-i18n="ex.car"></button>
         <button type="button" class="chip" data-ex='{"u":5,"i":2}' data-i18n="ex.usb"></button>
         <button type="button" class="chip" data-ex='{"u":230,"r":26.45}' data-i18n="ex.heater"></button>
       </div>
-
       <form id="ohm-form" class="grid">
         <label><span data-i18n="f.u"></span> <input type="number" step="any" min="0" name="u"></label>
         <label><span data-i18n="f.i"></span> <input type="number" step="any" min="0" name="i"></label>
@@ -104,11 +95,24 @@
     </section>
 
     <!-- ===================== 2. НАГРУЗКА И АВТОМАТ ===================== -->
-    <section id="p-load" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.load"></h2>
+    <section id="p-load" class="panel" hidden>
       <p class="hint" data-i18n="load.hint"></p>
+      <h3 data-i18n="load.what"></h3>
+      <div class="explain">
+        <div><b class="sym">QF</b><strong data-i18n="load.b.t"></strong><p data-i18n="load.b.d"></p></div>
+        <div><b class="sym">BCD</b><strong data-i18n="load.k.t"></strong><p data-i18n="load.k.d"></p></div>
+        <div><b class="sym">φ</b><strong data-i18n="load.c.t"></strong><p data-i18n="load.c.d"></p></div>
+        <div><b class="sym">%</b><strong data-i18n="load.p.t"></strong><p data-i18n="load.p.d"></p></div>
+      </div>
+      <p class="hint" data-i18n="ohm.examples"></p>
+      <div class="chips" data-form="load-form">
+        <button type="button" class="chip" data-ex='{"sys":"ac1","p":2000,"kind":"B"}' data-i18n="lex.kettle"></button>
+        <button type="button" class="chip" data-ex='{"sys":"ac3","p":9000,"cos":1,"kind":"B"}' data-i18n="lex.boiler"></button>
+        <button type="button" class="chip" data-ex='{"sys":"ac1","p":1500,"cos":0.85,"kind":"C"}' data-i18n="lex.pump"></button>
+        <button type="button" class="chip" data-ex='{"sys":"dc","u":12,"p":60,"kind":"B"}' data-i18n="lex.fridge"></button>
+      </div>
       <form id="load-form" class="grid">
-        <label><span data-i18n="load.power"></span> <input type="number" step="any" min="0" name="p" required></label>
+        <label><span data-i18n="load.power"></span> <input type="number" step="any" min="0" name="p"></label>
         <label><span data-i18n="f.sys"></span>
           <select name="sys">
             <option value="ac1" data-i18n="sys.ac1"></option>
@@ -116,8 +120,8 @@
             <option value="dc" data-i18n="sys.dc"></option>
           </select>
         </label>
-        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u" value="230" required></label>
-        <label><span data-i18n="f.cos"></span> <input type="number" step="0.01" min="0.1" max="1" name="cos" value="0.95"></label>
+        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u"></label>
+        <label><span data-i18n="f.cos"></span> <input type="number" step="0.01" min="0.1" max="1" name="cos" placeholder="0.95" data-def="0.95"></label>
         <label><span data-i18n="load.kind"></span>
           <select name="kind">
             <option value="B" data-i18n="kind.B"></option>
@@ -127,13 +131,13 @@
         </label>
         <div class="buttons"><button type="submit" data-i18n="btn.calc"></button></div>
       </form>
+      <p class="hint small" data-i18n="hint.defaults"></p>
       <div id="load-result" class="result" aria-live="polite"></div>
       <div id="load-gauge" class="gauge"></div>
     </section>
 
     <!-- ===================== 3. ПРЕДОХРАНИТЕЛЬ ===================== -->
-    <section id="p-fuse" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.fuse"></h2>
+    <section id="p-fuse" class="panel" hidden>
       <p class="hint" data-i18n="fuse.hint"></p>
       <form id="fuse-form" class="grid">
         <label><span data-i18n="fuse.type"></span>
@@ -143,9 +147,9 @@
             <option value="dc" data-i18n="ft.dc"></option>
           </select>
         </label>
-        <label><span data-i18n="f.ib"></span> <input type="number" step="any" min="0" name="i" required></label>
+        <label><span data-i18n="f.ib"></span> <input type="number" step="any" min="0" name="i"></label>
         <label><span data-i18n="fuse.iz"></span> <input type="number" step="any" min="0" name="iz"></label>
-        <label data-show="motor"><span data-i18n="fuse.kr"></span> <input type="number" step="0.1" min="1" name="kr" value="6"></label>
+        <label data-show="motor"><span data-i18n="fuse.kr"></span> <input type="number" step="0.1" min="1" name="kr" placeholder="6" data-def="6"></label>
         <label data-show="motor"><span data-i18n="fuse.start"></span>
           <select name="alpha">
             <option value="2.5" data-i18n="start.light"></option>
@@ -159,20 +163,9 @@
     </section>
 
     <!-- ===================== 4. ПОДБОР КАБЕЛЯ ===================== -->
-    <section id="p-cable" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.cable"></h2>
+    <section id="p-cable" class="panel" hidden>
       <p class="hint" data-i18n="cable.hint"></p>
       <form id="cable-form" class="grid">
-        <label><span data-i18n="f.ib"></span> <input type="number" step="any" min="0" name="i" required></label>
-        <label><span data-i18n="f.method"></span>
-          <select name="method">
-            <option value="A1" data-i18n="m.A1"></option>
-            <option value="B1" data-i18n="m.B1"></option>
-            <option value="B2" data-i18n="m.B2"></option>
-            <option value="C" data-i18n="m.C" selected></option>
-            <option value="E" data-i18n="m.E"></option>
-          </select>
-        </label>
         <label><span data-i18n="f.sys"></span>
           <select name="sys">
             <option value="ac1" data-i18n="sys.ac1"></option>
@@ -180,21 +173,36 @@
             <option value="dc" data-i18n="sys.dc"></option>
           </select>
         </label>
+        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u"></label>
+        <label><span data-i18n="f.ib"></span> <input type="number" step="any" min="0" name="i"></label>
+        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l"></label>
+        <label><span data-i18n="f.method"></span>
+          <select name="method">
+            <option value="C" data-i18n="m.C"></option>
+            <option value="E" data-i18n="m.E"></option>
+            <option value="D" data-i18n="m.D"></option>
+          </select>
+        </label>
+        <label><span data-i18n="f.limit"></span>
+          <select name="limit">
+            <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option><option>10</option>
+          </select>
+        </label>
         <div class="buttons"><button type="submit" data-i18n="btn.pick"></button></div>
       </form>
+      <p class="hint small" data-i18n="hint.defaults"></p>
       <div id="cable-result" class="result" aria-live="polite"></div>
       <div id="cable-gauge" class="gauge"></div>
     </section>
 
     <!-- ===================== 5. НАГРЕВ КАБЕЛЯ ===================== -->
-    <section id="p-heat" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.heat"></h2>
+    <section id="p-heat" class="panel" hidden>
       <p class="hint" data-i18n="heat.hint"></p>
-      <div class="formula">θ = θ<sub>a</sub> + 40 °C × (I / I<sub>z</sub>)² &nbsp;|&nbsp; P = n × I² × R</div>
+      <div class="formula">θ = θ<sub>a</sub> + (70 °C − θ<sub>a</sub>) × (I / I<sub>z</sub>)² &nbsp;|&nbsp; P = n × I² × R</div>
       <form id="heat-form" class="grid">
-        <label><span data-i18n="f.current"></span> <input type="number" step="any" min="0" name="i" required></label>
+        <label><span data-i18n="f.current"></span> <input type="number" step="any" min="0" name="i"></label>
         <label><span data-i18n="f.sec"></span> <select name="s"></select></label>
-        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l" value="20" required></label>
+        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l"></label>
         <label><span data-i18n="f.mat"></span>
           <select name="mat">
             <option value="cu" data-i18n="mat.cu"></option>
@@ -203,11 +211,9 @@
         </label>
         <label><span data-i18n="f.method"></span>
           <select name="method">
-            <option value="A1" data-i18n="m.A1"></option>
-            <option value="B1" data-i18n="m.B1"></option>
-            <option value="B2" data-i18n="m.B2"></option>
-            <option value="C" data-i18n="m.C" selected></option>
+            <option value="C" data-i18n="m.C"></option>
             <option value="E" data-i18n="m.E"></option>
+            <option value="D" data-i18n="m.D"></option>
           </select>
         </label>
         <label><span data-i18n="f.sys"></span>
@@ -217,15 +223,6 @@
             <option value="dc" data-i18n="sys.dc"></option>
           </select>
         </label>
-        <label><span data-i18n="heat.ins"></span>
-          <select name="ins">
-            <option value="70" data-i18n="ins.pvc"></option>
-            <option value="90" data-i18n="ins.xlpe"></option>
-            <option value="60" data-i18n="ins.rubber"></option>
-            <option value="180" data-i18n="ins.sil"></option>
-          </select>
-        </label>
-        <label><span data-i18n="heat.amb"></span> <input type="number" step="any" name="amb" value="30" required></label>
         <div class="buttons"><button type="submit" data-i18n="btn.calc"></button></div>
       </form>
       <div id="heat-result" class="result" aria-live="polite"></div>
@@ -233,8 +230,7 @@
     </section>
 
     <!-- ===================== 6. ПОТЕРЯ НАПРЯЖЕНИЯ ===================== -->
-    <section id="p-drop" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.drop"></h2>
+    <section id="p-drop" class="panel" hidden>
       <p class="hint" data-i18n="drop.hint"></p>
       <div class="formula">DC, AC 1~: ΔU = 2·L·I·cos φ / (γ·S) &nbsp;|&nbsp; AC 3~: ΔU = √3·L·I·cos φ / (γ·S)</div>
       <form id="drop-form" class="grid">
@@ -245,17 +241,17 @@
             <option value="dc" data-i18n="sys.dc"></option>
           </select>
         </label>
-        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u" value="230" required></label>
-        <label><span data-i18n="f.current"></span> <input type="number" step="any" min="0" name="i" required></label>
-        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l" required></label>
-        <label><span data-i18n="f.sec"></span> <input type="number" step="any" min="0.1" name="s" required></label>
+        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u"></label>
+        <label><span data-i18n="f.current"></span> <input type="number" step="any" min="0" name="i"></label>
+        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l"></label>
+        <label><span data-i18n="f.sec"></span> <input type="number" step="any" min="0.1" name="s"></label>
         <label><span data-i18n="f.mat"></span>
           <select name="mat">
             <option value="cu" data-i18n="mat.cu"></option>
             <option value="al" data-i18n="mat.al"></option>
           </select>
         </label>
-        <label><span data-i18n="f.cos"></span> <input type="number" step="0.01" min="0.1" max="1" name="cos" value="1"></label>
+        <label><span data-i18n="f.cos"></span> <input type="number" step="0.01" min="0.1" max="1" name="cos" placeholder="1" data-def="1"></label>
         <label><span data-i18n="f.limit"></span>
           <select name="limit">
             <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option><option>10</option>
@@ -263,13 +259,13 @@
         </label>
         <div class="buttons"><button type="submit" data-i18n="btn.calc"></button></div>
       </form>
+      <p class="hint small" data-i18n="hint.defaults"></p>
       <div id="drop-result" class="result" aria-live="polite"></div>
       <div id="drop-gauge" class="gauge"></div>
     </section>
 
-    <!-- ===================== 7. СЕЧЕНИЕ ПО ПОТЕРЯМ (таблица) ===================== -->
-    <section id="p-table" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.table"></h2>
+    <!-- ===================== 7. СЕЧЕНИЕ ПО ПОТЕРЯМ ===================== -->
+    <section id="p-table" class="panel" hidden>
       <p class="hint" data-i18n="table.hint"></p>
       <form id="table-form" class="grid">
         <label><span data-i18n="f.sys"></span>
@@ -279,9 +275,9 @@
             <option value="ac3" data-i18n="sys.ac3"></option>
           </select>
         </label>
-        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u" value="24" required></label>
-        <label><span data-i18n="f.current"></span> <input type="number" step="any" min="0" name="i" value="30" required></label>
-        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l" value="10" required></label>
+        <label><span data-i18n="f.volt"></span> <input type="number" step="any" min="0" name="u" value="24"></label>
+        <label><span data-i18n="f.current"></span> <input type="number" step="any" min="0" name="i" value="30"></label>
+        <label><span data-i18n="f.len"></span> <input type="number" step="any" min="0" name="l" value="10"></label>
         <label><span data-i18n="f.mat"></span>
           <select name="mat">
             <option value="cu" data-i18n="mat.cu"></option>
@@ -300,9 +296,8 @@
       <p class="hint small" data-i18n="table.legend"></p>
     </section>
 
-    <!-- ===================== 8. МАРКИРОВКА ПРОВОДОВ ===================== -->
-    <section id="p-colors" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.colors"></h2>
+    <!-- ===================== 8. МАРКИРОВКА ===================== -->
+    <section id="p-colors" class="panel" hidden>
       <p class="hint" data-i18n="colors.hint"></p>
       <table>
         <thead><tr><th data-i18n="th.color"></th><th data-i18n="th.use"></th><th data-i18n="th.mark"></th></tr></thead>
@@ -322,20 +317,13 @@
     </section>
 
     <!-- ===================== 9. БЕЗОПАСНОСТЬ ===================== -->
-    <section id="p-safety" class="panel" role="tabpanel">
-      <h2 data-i18n="tab.safety"></h2>
+    <section id="p-safety" class="panel" hidden>
       <h3 data-i18n="safety.h5"></h3>
-      <ol class="rules">
-        <li data-i18n="r1"></li><li data-i18n="r2"></li><li data-i18n="r3"></li><li data-i18n="r4"></li><li data-i18n="r5"></li>
-      </ol>
+      <ol class="rules"><li data-i18n="r1"></li><li data-i18n="r2"></li><li data-i18n="r3"></li><li data-i18n="r4"></li><li data-i18n="r5"></li></ol>
       <h3 data-i18n="safety.hv"></h3>
-      <ul class="rules">
-        <li data-i18n="v1"></li><li data-i18n="v2"></li><li data-i18n="v3"></li>
-      </ul>
+      <ul class="rules"><li data-i18n="v1"></li><li data-i18n="v2"></li><li data-i18n="v3"></li></ul>
       <h3 data-i18n="safety.hpl"></h3>
-      <ul class="rules">
-        <li data-i18n="l1"></li><li data-i18n="l2"></li><li data-i18n="l3"></li><li data-i18n="l4"></li><li data-i18n="l5"></li>
-      </ul>
+      <ul class="rules"><li data-i18n="l1"></li><li data-i18n="l2"></li><li data-i18n="l3"></li><li data-i18n="l4"></li><li data-i18n="l5"></li></ul>
       <p class="warning" data-i18n="sos"></p>
     </section>
 
@@ -343,7 +331,29 @@
 
   <footer class="footer"><p data-i18n="footer"></p></footer>
 
-  <!-- Порядок важен: словарь → фон → логика -->
+  <!-- ===== Окно настроек ===== -->
+  <div id="settings" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="set-title">
+    <div class="sheet-box">
+      <div class="sheet-head">
+        <h2 id="set-title" data-i18n="set.title">Настройки</h2>
+        <button class="icon-btn" id="set-close" data-i18n-aria="set.close">×</button>
+      </div>
+      <h3 data-i18n="set.lang"></h3>
+      <div class="opts" id="lang-opts">
+        <button data-lang="ru"><b>RU</b> Русский</button>
+        <button data-lang="pl"><b>PL</b> Polski</button>
+        <button data-lang="en"><b>EN</b> English</button>
+        <button data-lang="de"><b>DE</b> Deutsch</button>
+        <button data-lang="uk"><b>UA</b> Українська</button>
+      </div>
+      <h3 data-i18n="set.theme"></h3>
+      <div class="opts" id="theme-opts">
+        <button data-theme-set="dark">◐ <span data-i18n="theme.dark"></span></button>
+        <button data-theme-set="light">☀ <span data-i18n="theme.light"></span></button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/i18n.js"></script>
   <script src="js/bg.js"></script>
   <script src="js/app.js"></script>

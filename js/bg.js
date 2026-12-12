@@ -1,154 +1,155 @@
 /*
-  bg.js — живой фон: печатная плата, по дорожкам которой бегут неоновые импульсы тока.
+  bg.js — живой фон: греческий меандр («узор Зевса») с переливающимися неоновыми линиями.
 
   Как работает:
-    1) buildBoard() — один раз (и при изменении размера окна) рисует дорожки
-       на отдельном «невидимом» холсте board.
-    2) frame() — 60 раз в секунду копирует плату на экран и рисует поверх импульсы.
+    1) build() рисует неподвижные полосы меандра на «невидимом» холсте board
+       (при изменении размера окна и при смене темы — заново).
+    2) frame() ~60 раз в секунду: копирует плату на экран, поверх рисует
+       переливы (градиент, у которого постоянно сдвигается оттенок) и бегущие импульсы.
 */
 (() => {
   const canvas = document.getElementById('bg');
   const ctx = canvas.getContext('2d');
-  const board = document.createElement('canvas');   // холст с неподвижной платой
+  const board = document.createElement('canvas');
   const bctx = board.getContext('2d');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;   // «меньше движения»
 
-  const STEP = 28;                                   // шаг сетки, px
-  const COLORS = ['#00e5ff', '#ff2bd6', '#3dff8f'];  // голубой, розовый, зелёный неон
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // «меньше движения» в настройках
+  const G = 12;            // шаг узора, px
+  const PERIOD = 6 * G;    // ширина одного звена меандра
+  const GAP = 120;         // расстояние между полосами
 
-  let traces = [];   // дорожки: { pts: [[x,y],...], len, color }
-  let pulses = [];   // импульсы: { trace, pos, speed }
-  let w = 0, h = 0, dpr = 1;
+  let w = 0, h = 0, dpr = 1, light = false;
+  let bands = [];          // полосы: { pts, seg (длины отрезков), len, flip }
+  let pulses = [];         // импульсы: { band, pos, speed, hue }
 
-  // 8 направлений: вправо, вниз-вправо, вниз, ... (для изломов под 45°)
-  const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-
-  // Случайное целое от a до b
-  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-
-  // Создаёт одну дорожку: несколько прямых отрезков с поворотами на 45°
-  function makeTrace() {
-    let x = rnd(0, Math.ceil(w / STEP)) * STEP;
-    let y = rnd(0, Math.ceil(h / STEP)) * STEP;
-    let d = rnd(0, 3) * 2;                 // начинаем по горизонтали или вертикали
-    const pts = [[x, y]];
-    const segments = rnd(3, 6);
-    for (let s = 0; s < segments; s++) {
-      const n = rnd(2, 8);                 // длина отрезка в клетках
-      x += DIRS[d][0] * n * STEP;
-      y += DIRS[d][1] * n * STEP;
-      pts.push([x, y]);
-      d = (d + (Math.random() < 0.5 ? 1 : 7)) % 8;   // поворот на 45° влево или вправо
+  // Одна полоса меандра на высоте y. Звено узора (в клетках G):
+  // (0,2) → вверх (0,0) → вправо (4,0) → вниз (4,1) → влево (2,1) → вниз (2,2) → вправо к следующему звену.
+  function makeBand(y, flip) {
+    const unit = [[0, 2], [0, 0], [4, 0], [4, 1], [2, 1], [2, 2]];
+    const pts = [];
+    for (let x0 = -PERIOD; x0 < w + PERIOD; x0 += PERIOD) {
+      for (const [ux, uy] of unit) pts.push([x0 + ux * G, y + (flip ? 2 - uy : uy) * G]);
     }
-    // Длина дорожки — сумма длин отрезков (нужна, чтобы двигать импульс)
+    const seg = [];
     let len = 0;
-    for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    return { pts, len, color: COLORS[rnd(0, COLORS.length - 1)] };
+    for (let i = 1; i < pts.length; i++) {
+      const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      seg.push(d); len += d;
+    }
+    return { pts, seg, len, y, flip };
   }
 
-  // Рисует неподвижную плату
-  function buildBoard() {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);   // ограничиваем качество — бережём батарею
-    w = window.innerWidth;
-    h = window.innerHeight;
+  function strokePath(c, pts) {
+    c.beginPath();
+    pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.stroke();
+  }
+
+  function build() {
+    light = document.documentElement.classList.contains('light');
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    w = window.innerWidth; h = window.innerHeight;
     for (const c of [canvas, board]) { c.width = w * dpr; c.height = h * dpr; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Фон: тёмный градиент с лёгким голубым и розовым свечением по углам
-    const g = bctx.createRadialGradient(w * 0.15, 0, 0, w * 0.15, 0, Math.max(w, h));
-    g.addColorStop(0, '#0b1430');
-    g.addColorStop(0.55, '#05060d');
-    g.addColorStop(1, '#130418');
+    // Фон
+    const g = bctx.createLinearGradient(0, 0, w, h);
+    if (light) { g.addColorStop(0, '#f4f6ff'); g.addColorStop(0.5, '#e9eefb'); g.addColorStop(1, '#f6ecf8'); }
+    else { g.addColorStop(0, '#07091c'); g.addColorStop(0.5, '#03040a'); g.addColorStop(1, '#14031a'); }
     bctx.fillStyle = g;
     bctx.fillRect(0, 0, w, h);
 
-    // Мелкая сетка точек
-    bctx.fillStyle = 'rgba(0, 229, 255, 0.10)';
-    for (let x = 0; x < w; x += STEP) for (let y = 0; y < h; y += STEP) bctx.fillRect(x, y, 1, 1);
-
-    // Дорожки: количество зависит от площади экрана
-    const count = Math.round((w * h) / 26000) + 12;
-    traces = Array.from({ length: count }, makeTrace);
-    bctx.lineWidth = 1.5;
-    bctx.lineJoin = 'round';
-    for (const t of traces) {
-      bctx.strokeStyle = t.color + '30';        // цвет + прозрачность (30 из FF)
-      bctx.beginPath();
-      t.pts.forEach(([x, y], i) => (i ? bctx.lineTo(x, y) : bctx.moveTo(x, y)));
-      bctx.stroke();
-      // Контактные площадки на концах дорожки
-      for (const [x, y] of [t.pts[0], t.pts[t.pts.length - 1]]) {
-        bctx.strokeStyle = t.color + '55';
-        bctx.beginPath();
-        bctx.arc(x, y, 3.5, 0, Math.PI * 2);
-        bctx.stroke();
-      }
+    // Полосы меандра с тонкой окантовкой сверху и снизу (как фриз на храме)
+    bands = [];
+    for (let y = 30, n = 0; y < h + GAP; y += GAP, n++) bands.push(makeBand(y, n % 2 === 1));
+    bctx.lineWidth = 1.4;
+    bctx.lineJoin = bctx.lineCap = 'square';
+    bctx.strokeStyle = light ? 'rgba(40, 60, 120, 0.16)' : 'rgba(0, 240, 255, 0.10)';
+    for (const b of bands) {
+      strokePath(bctx, b.pts);
+      strokePath(bctx, [[0, b.y - G * 0.7], [w, b.y - G * 0.7]]);
+      strokePath(bctx, [[0, b.y + G * 2.7], [w, b.y + G * 2.7]]);
     }
 
-    // Импульсы: примерно на каждой третьей дорожке
-    pulses = traces.filter(() => Math.random() < 0.38).map(trace => ({
-      trace,
-      pos: Math.random() * trace.len,
-      speed: 40 + Math.random() * 90,          // пикселей в секунду
-    }));
-
-    ctx.drawImage(board, 0, 0, w, h);
+    // Импульсы: по 2–3 на полосу, соседние полосы бегут в разные стороны
+    pulses = [];
+    bands.forEach((band, n) => {
+      const count = 2 + (n % 2);
+      for (let k = 0; k < count; k++) {
+        pulses.push({ band, pos: Math.random() * band.len, speed: (130 + Math.random() * 120) * (n % 2 ? -1 : 1), hue: Math.random() * 360 });
+      }
+    });
+    if (calm) frame(performance.now(), true);
   }
 
-  // Точка на дорожке на расстоянии dist от начала
-  function pointAt(t, dist) {
-    for (let i = 1; i < t.pts.length; i++) {
-      const [x1, y1] = t.pts[i - 1], [x2, y2] = t.pts[i];
-      const seg = Math.hypot(x2 - x1, y2 - y1);
-      if (dist <= seg) return [x1 + (x2 - x1) * dist / seg, y1 + (y2 - y1) * dist / seg];
-      dist -= seg;
+  // Точка на полосе на расстоянии dist от начала
+  function pointAt(b, dist) {
+    for (let i = 0; i < b.seg.length; i++) {
+      if (dist <= b.seg[i]) {
+        const [x1, y1] = b.pts[i], [x2, y2] = b.pts[i + 1], f = dist / b.seg[i];
+        return [x1 + (x2 - x1) * f, y1 + (y2 - y1) * f];
+      }
+      dist -= b.seg[i];
     }
-    return t.pts[t.pts.length - 1];
+    return b.pts[b.pts.length - 1];
   }
 
   let last = performance.now();
-  function frame(now) {
-    const dt = Math.min((now - last) / 1000, 0.05);   // секунды с прошлого кадра
+  function frame(now, once) {
+    const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
-    ctx.drawImage(board, 0, 0, w, h);                 // стираем прошлый кадр — рисуем плату заново
+    const time = now / 1000;
+    ctx.drawImage(board, 0, 0, w, h);
 
-    ctx.globalCompositeOperation = 'lighter';         // цвета складываются — получается свечение
+    // 1) Переливы: каждая полоса окрашена градиентом, оттенок которого «плывёт» по цветовому кругу
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'miter';
+    bands.forEach((b, n) => {
+      const grad = ctx.createLinearGradient(0, 0, w, 0);
+      for (let s = 0; s <= 4; s++) {
+        const hue = (time * 35 + s * 70 + n * 40) % 360;
+        grad.addColorStop(s / 4, light ? `hsla(${hue}, 85%, 45%, 0.30)` : `hsla(${hue}, 100%, 60%, 0.32)`);
+      }
+      ctx.strokeStyle = grad;
+      strokePath(ctx, b.pts);
+    });
+
+    // 2) Бегущие импульсы с хвостом
+    ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';   // на тёмном цвета складываются в свечение
     for (const p of pulses) {
-      p.pos += p.speed * dt;
-      if (p.pos > p.trace.len + 60) p.pos = -20;      // дошёл до конца — начинаем сначала
-      // Хвост импульса: несколько точек всё бледнее
-      for (let k = 0; k < 8; k++) {
-        const d = p.pos - k * 6;
-        if (d < 0 || d > p.trace.len) continue;
-        const [x, y] = pointAt(p.trace, d);
-        const alpha = (1 - k / 8) * 0.9;
-        ctx.fillStyle = p.trace.color;
-        ctx.globalAlpha = alpha * 0.25;
-        ctx.beginPath(); ctx.arc(x, y, 6 - k * 0.5, 0, Math.PI * 2); ctx.fill();   // ореол
-        ctx.globalAlpha = alpha;
-        ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();           // яркая точка
+      p.pos = (p.pos + p.speed * dt + p.band.len) % p.band.len;
+      p.hue = (p.hue + dt * 60) % 360;
+      const dir = Math.sign(p.speed);
+      for (let k = 0; k < 14; k++) {
+        const d = p.pos - dir * k * 5;
+        if (d < 0 || d > p.band.len) continue;
+        const [x, y] = pointAt(p.band, d);
+        const a = 1 - k / 14;
+        const color = `hsl(${(p.hue + k * 4) % 360}, 100%, ${light ? 45 : 62}%)`;
+        ctx.fillStyle = color;
+        ctx.globalAlpha = a * (light ? 0.18 : 0.28);
+        ctx.beginPath(); ctx.arc(x, y, 8 - k * 0.45, 0, Math.PI * 2); ctx.fill();     // ореол
+        ctx.globalAlpha = a;
+        ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();                // яркая точка
       }
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    if (!document.hidden) requestAnimationFrame(frame);
+    if (!once && !document.hidden) requestAnimationFrame(frame);
   }
 
-  buildBoard();
-  let resizeTimer;
+  build();
+  let timer;
   window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    // На телефоне resize срабатывает при прокрутке (прячется адресная строка) —
-    // перерисовываем плату, только если размер изменился заметно
-    resizeTimer = setTimeout(() => {
-      if (window.innerWidth !== w || Math.abs(window.innerHeight - h) > 150) buildBoard();
-    }, 200);
+    clearTimeout(timer);
+    // На телефоне resize срабатывает при прокрутке (прячется адресная строка) — перерисовываем только при заметном изменении
+    timer = setTimeout(() => { if (window.innerWidth !== w || Math.abs(window.innerHeight - h) > 150) build(); }, 200);
   });
+  window.addEventListener('themechange', build);    // смена темы в настройках
 
   if (!calm) {
     requestAnimationFrame(frame);
-    // Вкладка снова видна — продолжаем анимацию
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); }
     });
