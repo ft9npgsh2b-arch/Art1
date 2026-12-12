@@ -1,0 +1,198 @@
+/*
+  style.css — внешний вид сайта.
+  Правило CSS выглядит так:   селектор { свойство: значение; }
+  Селектор говорит, К ЧЕМУ применить стиль (.card — все элементы с class="card").
+*/
+
+/* ===== Переменные: меняете цвет здесь — он меняется по всему сайту ===== */
+:root {
+  --bg: #f4f6f9;          /* фон страницы */
+  --card: #ffffff;        /* фон карточек */
+  --text: #1d2433;        /* основной текст */
+  --muted: #5b6475;       /* второстепенный текст */
+  --accent: #f5a400;      /* «электрический» жёлтый */
+  --accent-dark: #c98600;
+  --dark: #1d2433;        /* шапка */
+  --ok: #1f8a4c;
+  --bad: #c0392b;
+  --radius: 12px;
+}
+
+/* box-sizing: border-box — размеры элемента включают отступы и рамку (так проще считать) */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* Плавная прокрутка при клике по меню */
+html { scroll-behavior: smooth; }
+
+/* Контейнер ограничивает ширину содержимого на больших экранах */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* ===== Шапка ===== */
+.header {
+  background: var(--dark);
+  position: sticky;   /* шапка «прилипает» к верху при прокрутке */
+  top: 0;
+  z-index: 10;
+}
+.header__inner {
+  display: flex;       /* flex раскладывает элементы в строку */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.logo {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+.nav { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.nav a {
+  color: #d6dbe5;
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+.nav a:hover { color: var(--accent); }
+
+/* ===== Приветственный блок ===== */
+.hero { padding: 32px 0 8px; }
+.hero h1 { margin: 0 0 8px; font-size: 1.8rem; }
+.hero p { margin: 0; color: var(--muted); }
+
+/* ===== Карточки разделов ===== */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin: 20px 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border-top: 4px solid var(--accent);
+  scroll-margin-top: 80px;   /* чтобы липкая шапка не закрывала заголовок */
+}
+.card h2 { margin-top: 0; }
+.hint { color: var(--muted); margin-top: -6px; }
+
+.formula {
+  font-family: Consolas, "Courier New", monospace;
+  background: #fff7e0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+/* ===== Формы ===== */
+/* grid — сетка: поля сами встают в несколько колонок, на телефоне — в одну */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 16px;
+  align-items: end;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+  color: var(--muted);
+  gap: 4px;
+}
+input, select {
+  font-size: 1rem;
+  padding: 9px 10px;
+  border: 1px solid #cfd5df;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+}
+input:focus, select:focus {
+  outline: 2px solid var(--accent);
+  border-color: var(--accent);
+}
+
+.buttons { display: flex; gap: 8px; }
+button {
+  font-size: 1rem;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #1d2433;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: var(--accent-dark); }
+button.secondary { background: #e3e7ee; }
+button.secondary:hover { background: #d0d6df; }
+
+/* ===== Блок с результатом ===== */
+.result:empty { display: none; }  /* пустой результат не показываем */
+.result {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #eef7f1;
+  border-left: 4px solid var(--ok);
+}
+.result.error {
+  background: #fdeeee;
+  border-left-color: var(--bad);
+}
+.result p { margin: 4px 0; }
+
+/* ===== Таблица ===== */
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e6e9ef; }
+th { background: #f7f8fb; }
+
+/* Цветной кружок-«провод» в таблице */
+.wire {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: middle;
+  border: 1px solid #0003;
+}
+.wire--pe {
+  background: repeating-linear-gradient(45deg, #f2d000 0 5px, #2e9e3e 5px 10px);
+}
+
+.warning {
+  background: #fff4e5;
+  border-left: 4px solid var(--accent);
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+.rules li { margin-bottom: 8px; }
+
+/* ===== Подвал ===== */
+.footer {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 24px 0 40px;
+}
+
+/* ===== Телефоны: правила ниже работают только при ширине экрана до 600px ===== */
+@media (max-width: 600px) {
+  .header { position: static; }   /* на маленьком экране шапка не прилипает */
+  .card { padding: 16px; scroll-margin-top: 8px; }
+  .hero h1 { font-size: 1.5rem; }
+}
