@@ -111,6 +111,7 @@ body {
 }
 .card:hover, .card:focus-visible { transform: translateY(-3px); border-color: var(--pink); outline: none; }
 .card-art {
+  --h: 190;                 /* один цвет для всех карточек */
   height: 84px;
   display: flex; align-items: flex-end;
   padding: 0 16px 8px;
@@ -401,14 +402,15 @@ th { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 7%, transpar
 :root.light .topbar { box-shadow: 0 2px 12px rgba(30, 41, 59, .08); }
 :root.light .gauge { background: #fff; }
 
-/* ===== Рисунок Зевса за контентом ===== */
+/* ===== Рисунок Зевса за контентом: только линии, без свечения ===== */
 #zeus {
   position: fixed; z-index: -1; pointer-events: none;
-  right: -4vw; bottom: 0;
-  height: min(88vh, 780px); width: auto;
-  opacity: .2;
+  left: 50%; top: 4vh; transform: translateX(-50%);
+  height: 92vh; width: auto;
+  color: #fff; opacity: .13;
 }
-:root.light #zeus { opacity: .14; }
+:root.light #zeus { color: #1e293b; opacity: .1; }
+#zeus * { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ===== Крупный главный ответ ===== */
 .result .big {
@@ -434,3 +436,4 @@ th { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 7%, transpar
 .gauge.dragging .g-needle { transition: none; }
 .g-needle { width: 8px; margin-left: -4px; cursor: grab; outline-offset: 4px; }
 .g-drag { margin-top: 4px; font-size: .8rem; color: var(--muted); opacity: .8; }
+#zeus .bolt { stroke-width: 2.4; }
