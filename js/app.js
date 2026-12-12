@@ -1,11 +1,12 @@
 /*
-  app.js — логика сайта: вкладки и калькуляторы.
+  app.js — логика сайта: вкладки, язык и калькуляторы.
+  Переводы и функция t('ключ') — в файле js/i18n.js (он подключается раньше).
 
   Схема каждого калькулятора:
     1. Находим форму по id.
     2. Ждём событие submit (нажатие «Рассчитать»).
     3. Читаем числа, считаем по формуле.
-    4. Показываем результат в блоке <div class="result">.
+    4. Показываем результат через showResult().
 */
 
 // ===================================================================
@@ -16,30 +17,70 @@ const panels = document.querySelectorAll('[role="tabpanel"]');
 
 // Показывает панель с нужным id, остальные прячет
 function openTab(id) {
-  // Если такой вкладки нет (например, адрес без #) — открываем первую
-  if (!document.getElementById(id)) id = tabButtons[0].dataset.tab;
-
+  if (!document.getElementById(id)) id = tabButtons[0].dataset.tab; // нет такой — открываем первую
   panels.forEach(panel => { panel.hidden = panel.id !== id; });
   tabButtons.forEach(button => {
     const active = button.dataset.tab === id;
     button.setAttribute('aria-selected', active);
-    // Прокручиваем ряд вкладок так, чтобы активная была видна (важно на телефоне)
     if (active) button.scrollIntoView({ block: 'nearest', inline: 'center' });
   });
 }
 
-// Клик по вкладке: меняем #адрес — а открытие сделает обработчик hashchange ниже
+// Клик по вкладке меняет #адрес, а открывает вкладку обработчик hashchange
 tabButtons.forEach(button => {
-  button.addEventListener('click', () => {
-    location.hash = button.dataset.tab;
-  });
+  button.addEventListener('click', () => { location.hash = button.dataset.tab; });
 });
-
-// Адрес изменился (клик или кнопка «Назад» в браузере) — открываем вкладку
 window.addEventListener('hashchange', () => openTab(location.hash.slice(1)));
 
-// При загрузке страницы открываем вкладку из адреса (или первую)
-openTab(location.hash.slice(1));
+// ===================================================================
+// ВЫВОД РЕЗУЛЬТАТОВ (с учётом языка)
+// ===================================================================
+
+// Здесь храним «рецепты» показанных результатов: id блока -> функция, которая собирает строки.
+// Храним именно функцию, а не готовый текст, — чтобы при смене языка собрать текст заново.
+const shownResults = {};
+
+// Показывает результат. buildLines — функция, возвращающая массив строк.
+function showResult(id, buildLines, isError = false) {
+  shownResults[id] = { buildLines, isError };
+  renderResult(id);
+}
+
+// Рисует результат в блоке на текущем языке
+function renderResult(id) {
+  const box = document.getElementById(id);
+  const saved = shownResults[id];
+  if (!saved) { box.innerHTML = ''; return; }
+  box.classList.toggle('error', saved.isError);
+  box.innerHTML = saved.buildLines().map(line => `<p>${line}</p>`).join('');
+}
+
+// Убирает результат
+function clearResult(id) {
+  delete shownResults[id];
+  renderResult(id);
+}
+
+// ===================================================================
+// ЯЗЫК
+// ===================================================================
+const langSelect = document.getElementById('lang');
+
+function setLanguage(lang) {
+  applyLanguage(lang);                       // переводим все надписи (функция из i18n.js)
+  langSelect.value = currentLang;
+  Object.keys(shownResults).forEach(renderResult);  // и уже показанные результаты
+  // После смены языка ширина вкладок меняется — снова показываем активную
+  openTab(location.hash.slice(1));
+}
+
+langSelect.addEventListener('change', () => {
+  saveLanguage(langSelect.value);
+  setLanguage(langSelect.value);
+});
+
+// При загрузке: определяем язык и открываем вкладку из адреса
+setLanguage(detectLanguage());
 
 // ===================================================================
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -53,30 +94,28 @@ function readNumber(form, name) {
   return Number.isFinite(number) ? number : null;
 }
 
-// Число для показа: до 2 знаков после запятой, в русском формате (запятая).
+// Число для показа — в формате текущего языка (3,5 или 3.5)
 function fmt(number, digits = 2) {
-  return Number(number.toFixed(digits)).toLocaleString('ru-RU');
+  return Number(number.toFixed(digits)).toLocaleString(LOCALES[currentLang]);
 }
 
-// Число для поля ввода: без пробелов и с точкой (так требует <input type="number">).
+// Число для поля ввода: без пробелов и с точкой (так требует <input type="number">)
 function plain(number) {
   return String(Number(number.toFixed(3)));
 }
 
-// Показывает строки результата (или ошибку) в блоке с нужным id.
-function showResult(id, lines, isError = false) {
-  const box = document.getElementById(id);
-  box.classList.toggle('error', isError);
-  box.innerHTML = lines.map(line => `<p>${line}</p>`).join('');
-}
-
-// Подключает калькулятор к форме.
+// Подключает калькулятор к форме
 function setupCalculator(formId, calculate) {
   const form = document.getElementById(formId);
   form.addEventListener('submit', event => {
     event.preventDefault(); // не перезагружать страницу
     calculate(form);
   });
+}
+
+// Короткая запись ошибки: показать одну строку-перевод красным
+function showError(id, key) {
+  showResult(id, () => [t(key)], true);
 }
 
 // Стандартные номиналы автоматов, А (ряд по PN-EN 60898-1)
@@ -92,14 +131,8 @@ setupCalculator('ohm-form', form => {
   const p = readNumber(form, 'p');
 
   const filled = [u, i, r, p].filter(v => v !== null).length;
-  if (filled !== 2) {
-    showResult('ohm-result', ['Заполните ровно два поля, остальные оставьте пустыми.'], true);
-    return;
-  }
-  if ([u, i, r, p].some(v => v === 0)) {
-    showResult('ohm-result', ['Значения должны быть больше нуля.'], true);
-    return;
-  }
+  if (filled !== 2) return showError('ohm-result', 'err.two');
+  if ([u, i, r, p].some(v => v === 0)) return showError('ohm-result', 'err.zero');
 
   // Из любой пары находим U и I, а R и P — уже из них
   if (u !== null && i !== null) { /* уже всё есть */ }
@@ -114,15 +147,15 @@ setupCalculator('ohm-form', form => {
   form.elements.r.value = plain(u / i);
   form.elements.p.value = plain(u * i);
 
-  showResult('ohm-result', [
-    `Напряжение: <b>${fmt(u)} В</b>`,
-    `Ток: <b>${fmt(i)} А</b>`,
-    `Сопротивление: <b>${fmt(u / i)} Ом</b>`,
-    `Мощность: <b>${fmt(u * i)} Вт</b>`,
+  showResult('ohm-result', () => [
+    `${t('res.u')}: <b>${fmt(u)} ${t('unit.V')}</b>`,
+    `${t('res.i')}: <b>${fmt(i)} ${t('unit.A')}</b>`,
+    `${t('res.r')}: <b>${fmt(u / i)} ${t('unit.Ohm')}</b>`,
+    `${t('res.p')}: <b>${fmt(u * i)} ${t('unit.W')}</b>`,
   ]);
 });
 
-document.getElementById('ohm-form').addEventListener('reset', () => showResult('ohm-result', []));
+document.getElementById('ohm-form').addEventListener('reset', () => clearResult('ohm-result'));
 
 // ===================================================================
 // 2. НАГРУЗКА И АВТОМАТ
@@ -132,20 +165,15 @@ setupCalculator('load-form', form => {
   const cos = readNumber(form, 'cos');
   const phases = Number(form.elements.phase.value);
 
-  if (!p || !cos || cos > 1) {
-    showResult('load-result', ['Проверьте мощность и cos φ (от 0,1 до 1).'], true);
-    return;
-  }
+  if (!p || !cos || cos > 1) return showError('load-result', 'err.load');
 
   // Однофазная: I = P / (U × cos φ);  трёхфазная: I = P / (√3 × U × cos φ)
   const current = phases === 1 ? p / (230 * cos) : p / (Math.sqrt(3) * 400 * cos);
   const breaker = BREAKERS.find(b => b >= current);
 
-  showResult('load-result', [
-    `Ток нагрузки I<sub>B</sub>: <b>${fmt(current)} А</b>`,
-    breaker
-      ? `Автомат: <b>B${breaker}</b>. Сечение кабеля под него подберите на вкладке «Подбор кабеля».`
-      : 'Ток больше 63 А — нужен расчёт по проекту.',
+  showResult('load-result', () => [
+    `${t('res.ib')}: <b>${fmt(current)} ${t('unit.A')}</b>`,
+    breaker ? `${t('res.breaker')}: <b>B${breaker}</b>. ${t('res.goCable')}` : t('err.big63'),
   ]);
 });
 
@@ -167,31 +195,23 @@ setupCalculator('cable-form', form => {
   const method = form.elements.method.value;
   const phase = form.elements.phase.value;
 
-  if (!ib) {
-    showResult('cable-result', ['Введите ток нагрузки.'], true);
-    return;
-  }
+  if (!ib) return showError('cable-result', 'err.noI');
 
   const breaker = BREAKERS.find(b => b >= ib);   // первое условие: In ≥ IB
-  if (!breaker) {
-    showResult('cable-result', ['Ток больше 63 А — подбирайте кабель по проекту.'], true);
-    return;
-  }
+  if (!breaker) return showError('cable-result', 'err.big63');
 
   // Идём по сечениям от меньшего к большему и берём первое, где Iz ≥ In
   const table = IZ[method][phase];
   const index = table.findIndex(iz => iz >= breaker);
+  if (index === -1) return showError('cable-result', 'err.big35');
 
-  if (index === -1) {
-    showResult('cable-result', ['Нужно сечение больше 35 мм² — по проекту.'], true);
-    return;
-  }
-
-  showResult('cable-result', [
-    `Сечение: <b>${fmt(SECTIONS[index], 1)} мм²</b> (I<sub>z</sub> = ${fmt(table[index], 1)} А)`,
-    `Автомат: <b>B${breaker}</b>`,
-    `Проверка: I<sub>B</sub> ${fmt(ib)} А ≤ I<sub>n</sub> ${breaker} А ≤ I<sub>z</sub> ${fmt(table[index], 1)} А ✅`,
-    'Если рядом проложено несколько кабелей или жарко — допустимый ток снижается, берите сечение на ступень больше.',
+  const iz = table[index];
+  const A = () => t('unit.A');
+  showResult('cable-result', () => [
+    `${t('res.section')}: <b>${fmt(SECTIONS[index], 1)} ${t('unit.mm2')}</b> (I<sub>z</sub> = ${fmt(iz, 1)} ${A()})`,
+    `${t('res.breaker')}: <b>B${breaker}</b>`,
+    `${t('res.check')}: I<sub>B</sub> ${fmt(ib)} ${A()} ≤ I<sub>n</sub> ${breaker} ${A()} ≤ I<sub>z</sub> ${fmt(iz, 1)} ${A()} ✅`,
+    t('res.tip'),
   ]);
 });
 
@@ -206,10 +226,7 @@ setupCalculator('drop-form', form => {
   const gamma = Number(form.elements.metal.value);  // проводимость, м/(Ом·мм²)
   const phases = Number(form.elements.phase.value);
 
-  if (!l || !i || !s || !cos || cos > 1) {
-    showResult('drop-result', ['Заполните длину, ток, сечение и cos φ (от 0,1 до 1).'], true);
-    return;
-  }
+  if (!l || !i || !s || !cos || cos > 1) return showError('drop-result', 'err.drop');
 
   const u = phases === 1 ? 230 : 400;
   // 1 фаза: ток идёт туда и обратно, поэтому множитель 200 (= 2 × 100%)
@@ -217,11 +234,11 @@ setupCalculator('drop-form', form => {
   const k = phases === 1 ? 200 : 100 * Math.sqrt(3);
   const percent = (k * l * i * cos) / (gamma * s * u);
   const volts = (percent / 100) * u;
-
   const ok = percent <= 3;
-  showResult('drop-result', [
-    `Потеря напряжения: <b>${fmt(percent)}%</b> (${fmt(volts)} В)`,
-    `Напряжение у прибора: <b>${fmt(u - volts)} В</b>`,
-    ok ? '✅ В пределах 3% (N SEP-E-002).' : '❌ Больше 3% — увеличьте сечение или укоротите линию.',
+
+  showResult('drop-result', () => [
+    `${t('res.loss')}: <b>${fmt(percent)}%</b> (${fmt(volts)} ${t('unit.V')})`,
+    `${t('res.atLoad')}: <b>${fmt(u - volts)} ${t('unit.V')}</b>`,
+    ok ? t('res.ok') : t('res.bad'),
   ], !ok);
 });

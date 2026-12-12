@@ -31,18 +31,37 @@ body {
 
 .container { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 
-/* ===== Вкладки ===== */
-.tabs {
-  position: sticky;              /* ряд вкладок прилипает к верху экрана */
+/* ===== Верхняя полоса: вкладки слева, меню языка справа ===== */
+.topbar {
+  position: sticky;              /* полоса прилипает к верху экрана */
   top: 0;
   z-index: 10;
   display: flex;
-  gap: 6px;
-  padding: 10px 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
   background: #070a08;
   border-bottom: 1px solid var(--line);
+}
+
+.tabs {
+  flex: 1;                       /* вкладки занимают всё место, кроме меню языка */
+  display: flex;
+  gap: 6px;
   overflow-x: auto;              /* на телефоне вкладки листаются пальцем вбок */
   scrollbar-width: none;
+}
+
+/* Меню языка: не сжимается и всегда видно справа */
+#lang {
+  flex: none;
+  width: auto;
+  padding: 9px 8px;
+  border-radius: 999px;
+  border-color: var(--head);
+  color: var(--head);
+  font-weight: 600;
+  cursor: pointer;
 }
 .tabs::-webkit-scrollbar { display: none; }
 
@@ -181,4 +200,6 @@ th { color: var(--head); background: #0e1711; }
   .panel { padding: 16px; margin: 12px 0; }
   h2 { font-size: 1.35rem; }
   th, td { padding: 8px 6px; font-size: 0.9rem; }
+  /* Меню языка узкое: видно только код (PL), полный список — при нажатии */
+  #lang { width: 4.6em; overflow: hidden; white-space: nowrap; }
 }
