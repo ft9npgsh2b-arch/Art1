@@ -14,7 +14,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Калькуляторы для электриков: закон Ома, автомат, предохранитель, сечение кабеля, нагрев кабеля, потеря напряжения. AC и DC, нормы PN-HD 60364.">
   <title>Электрик-Помощник — калькуляторы и справочник</title>
-  <meta name="claude:search" content="Неоновое приложение-калькулятор для электриков в стиле киберпанк с живым фоном: рисунок Зевса и греческий меандр. Экран-меню с девятью карточками: закон Ома, нагрузка и автомат, предохранитель, подбор кабеля по току и длине, нагрев кабеля, потеря напряжения, таблица сечений, маркировка проводов, безопасность. Светящиеся шкалы, AC и DC, тёмная и светлая тема, пять языков.">
+  <meta name="claude:search" content="Неоновое приложение-калькулятор для электриков в стиле киберпанк с живым фоном: рисунок Зевса и греческий меандр. Экран-меню с одиннадцатью карточками: закон Ома, нагрузка и автомат, предохранитель, подбор кабеля по току и длине, нагрев кабеля, потеря напряжения, таблица сечений, аккумуляторы со схемой соединения, маркировка проводов, цветовой код резисторов, безопасность. Светящиеся шкалы, AC и DC, тёмная и светлая тема, пять языков.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -40,6 +40,8 @@
     <symbol id="i-colors" viewBox="0 0 24 24"><path d="M3 6c6 0 10 4 18 4M3 12h18M3 18c6 0 10-4 18-4"/></symbol>
     <symbol id="i-safety" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M13 6.5l-3.5 6h3l-1 5 3.5-6h-3z"/></symbol>
     <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="2.5" width="18" height="19" rx="2"/><path d="M3 8h18M3 15h18M7.5 8v7M12 8v7M16.5 8v7M6 18.5h4"/></symbol>
+    <symbol id="i-bat" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="11" rx="2"/><path d="M22 10.5v4M5.5 12.5h4M7.5 10.5v4M12.5 12.5h4"/></symbol>
+    <symbol id="i-res" viewBox="0 0 24 24"><path d="M1 12h4M19 12h4"/><rect x="5" y="8" width="14" height="8" rx="3"/><path d="M8.5 8v8M11.5 8v8M14.5 8v8"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/><circle cx="12" cy="12" r="7"/></symbol>
   </svg>
@@ -62,7 +64,9 @@
       <button class="card" data-tab="heat"><span class="card-art"><svg><use href="#i-heat"/></svg></span><b data-i18n="tab.heat"></b><small data-i18n="tab.heat.sub"></small></button>
       <button class="card" data-tab="drop"><span class="card-art"><svg><use href="#i-drop"/></svg></span><b data-i18n="tab.drop"></b><small data-i18n="tab.drop.sub"></small></button>
       <button class="card" data-tab="table"><span class="card-art"><svg><use href="#i-table"/></svg></span><b data-i18n="tab.table"></b><small data-i18n="tab.table.sub"></small></button>
+      <button class="card" data-tab="bat"><span class="card-art"><svg><use href="#i-bat"/></svg></span><b data-i18n="tab.bat"></b><small data-i18n="tab.bat.sub"></small></button>
       <button class="card" data-tab="colors"><span class="card-art"><svg><use href="#i-colors"/></svg></span><b data-i18n="tab.colors"></b><small data-i18n="tab.colors.sub"></small></button>
+      <button class="card" data-tab="res"><span class="card-art"><svg><use href="#i-res"/></svg></span><b data-i18n="tab.res"></b><small data-i18n="tab.res.sub"></small></button>
       <button class="card" data-tab="safety"><span class="card-art"><svg><use href="#i-safety"/></svg></span><b data-i18n="tab.safety"></b><small data-i18n="tab.safety.sub"></small></button>
     </section>
 
@@ -303,6 +307,38 @@
       <p class="hint small" data-i18n="table.legend"></p>
     </section>
 
+    <!-- ===================== АККУМУЛЯТОРЫ ===================== -->
+    <section id="p-bat" class="panel" hidden>
+      <p class="hint" data-i18n="bat.hint"></p>
+      <form id="bat-form" class="grid">
+        <label><span data-i18n="bat.type"></span>
+          <select name="type">
+            <option value="agm" data-i18n="bt.agm"></option>
+            <option value="gel" data-i18n="bt.gel"></option>
+            <option value="wet" data-i18n="bt.wet"></option>
+            <option value="lfp" data-i18n="bt.lfp"></option>
+            <option value="li" data-i18n="bt.li"></option>
+          </select>
+        </label>
+        <label><span data-i18n="bat.u"></span> <input type="number" step="any" min="0" name="u" value="12"></label>
+        <label><span data-i18n="bat.ah"></span> <input type="number" step="any" min="0" name="ah" value="100"></label>
+        <label><span data-i18n="bat.n"></span> <input type="number" step="1" min="1" max="32" name="n" value="4"></label>
+        <label><span data-i18n="bat.conn"></span>
+          <select name="conn">
+            <option value="s" data-i18n="conn.s"></option>
+            <option value="p" data-i18n="conn.p"></option>
+            <option value="sp" data-i18n="conn.sp" selected></option>
+          </select>
+        </label>
+        <label data-show="sp"><span data-i18n="bat.s"></span> <input type="number" step="1" min="1" name="s" value="2"></label>
+        <label><span data-i18n="bat.load"></span> <input type="number" step="any" min="0" name="load" value="500"></label>
+      </form>
+      <div id="bat-result" class="result" aria-live="polite"></div>
+      <h3 data-i18n="bat.scheme"></h3>
+      <div id="bat-scheme" class="bat-scheme"></div>
+      <div id="bat-gauge" class="gauge"></div>
+    </section>
+
     <!-- ===================== 8. МАРКИРОВКА ===================== -->
     <section id="p-colors" class="panel" hidden>
       <p class="hint" data-i18n="colors.hint"></p>
@@ -321,6 +357,22 @@
       </table>
       <p class="hint small" data-i18n="colors.dcnote"></p>
       <p class="warning" data-i18n="colors.warn"></p>
+    </section>
+
+    <!-- ===================== РЕЗИСТОРЫ ===================== -->
+    <section id="p-res" class="panel" hidden>
+      <p class="hint" data-i18n="res.hint"></p>
+      <div class="seg" id="res-bands">
+        <button data-bands="4">4</button><button data-bands="5">5</button><button data-bands="6">6</button>
+      </div>
+      <p class="hint small" data-i18n="res.bands"></p>
+      <div id="res-draw" class="res-draw"></div>
+      <div id="res-wheels" class="wheels"></div>
+      <div id="res-result" class="result" aria-live="polite"></div>
+      <form id="res-form" class="grid">
+        <label><span data-i18n="res.input"></span> <input type="text" name="v" inputmode="decimal" autocomplete="off"></label>
+        <div class="buttons"><button type="submit" data-i18n="res.find"></button></div>
+      </form>
     </section>
 
     <!-- ===================== 9. БЕЗОПАСНОСТЬ ===================== -->

@@ -11,28 +11,35 @@
 // ===================================================================
 // ЭКРАНЫ: меню и инструменты
 // ===================================================================
-const TOOLS = ['ohm', 'load', 'fuse', 'cable', 'heat', 'drop', 'table', 'colors', 'safety'];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;   // «меньше движения» в настройках
+const TOOLS = ['ohm', 'load', 'fuse', 'cable', 'heat', 'drop', 'table', 'bat', 'colors', 'res', 'safety'];
 const backBtn = document.getElementById('back');
 const titleEl = document.getElementById('screen-title');
 
 // Экраны называются p-menu, p-ohm…, а в адресе — #ohm (иначе браузер сам прокручивал бы к элементу)
 function showScreen(id) {
   const tool = TOOLS.includes(id) ? id : null;
-  document.getElementById('p-menu').hidden = !!tool;
-  TOOLS.forEach(name => { document.getElementById('p-' + name).hidden = name !== tool; });
-  backBtn.hidden = !tool;
-  titleEl.dataset.i18n = tool ? 'tab.' + tool : 'menu.title';
-  titleEl.innerHTML = t(titleEl.dataset.i18n);
-  window.scrollTo(0, 0);
-  // Анимация входа: снимаем класс и ставим снова, чтобы анимация проигралась ещё раз
-  const shown = document.getElementById(tool ? 'p-' + tool : 'p-menu');
-  shown.classList.remove('enter');
-  void shown.offsetWidth;            // «перезапуск» анимации: браузер пересчитывает элемент
-  shown.classList.add('enter');
+  const next = document.getElementById(tool ? 'p-' + tool : 'p-menu');
+  const all = [document.getElementById('p-menu'), ...TOOLS.map(n => document.getElementById('p-' + n))];
+  const prev = all.find(el => !el.hidden);
+  const swap = () => {
+    all.forEach(el => { el.hidden = el !== next; el.classList.remove('enter', 'leave'); });
+    backBtn.hidden = !tool;
+    titleEl.dataset.i18n = tool ? 'tab.' + tool : 'menu.title';
+    titleEl.innerHTML = t(titleEl.dataset.i18n);
+    window.scrollTo(0, 0);
+    if (tool === 'res') resSync();      // колёса резистора — на выбранные цвета
+    // Анимация входа: ставим класс заново, чтобы она проигралась ещё раз
+    void next.offsetWidth;
+    next.classList.add('enter');
+    titleEl.classList.remove('swap'); void titleEl.offsetWidth; titleEl.classList.add('swap');
+  };
+  // Сначала уходящий экран быстро гаснет (0,16 с), потом показываем новый
+  if (prev && prev !== next && !REDUCED) { prev.classList.add('leave'); setTimeout(swap, 160); }
+  else swap();
 }
 // Номер карточки — для задержки появления «волной»
 document.querySelectorAll('.card[data-tab]').forEach((card, n) => card.style.setProperty('--i', n));
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;   // «меньше движения» в настройках
 const currentScreen = () => location.hash.slice(1);
 document.querySelectorAll('.card[data-tab]').forEach(card =>
   card.addEventListener('click', () => { location.hash = card.dataset.tab; }));
@@ -619,8 +626,256 @@ document.getElementById('table-out').addEventListener('click', e => {
 });
 
 // ===================================================================
+// АККУМУЛЯТОРЫ — соединение, итоговые характеристики, время работы, кабели, схема
+// ===================================================================
+// Для каждого типа: напряжение одного (по умолчанию), глубина разряда, макс. ток (доля ёмкости C),
+// напряжение заряда относительно номинала и диапазон тока заряда (доли C)
+const BAT = {
+  agm: { u: 12, dod: 0.5, c: 0.3, charge: 14.4 / 12, ch: [0.1, 0.2] },
+  gel: { u: 12, dod: 0.5, c: 0.2, charge: 14.1 / 12, ch: [0.1, 0.2] },
+  wet: { u: 12, dod: 0.5, c: 0.2, charge: 14.4 / 12, ch: [0.1, 0.2] },
+  lfp: { u: 12.8, dod: 0.9, c: 1, charge: 14.4 / 12.8, ch: [0.2, 0.5] },
+  li:  { u: 3.7, dod: 0.8, c: 1, charge: 4.2 / 3.7, ch: [0.2, 0.5] },
+};
+const INV_EFF = 0.9;          // КПД инвертора / преобразователя
+const batForm = document.getElementById('bat-form');
+const AH = n => `${fmt(n, 0)} ${t('unit.Ah')}`;
+const WH = n => (n >= 1000 ? `${fmt(n / 1000, 2)} ${t('unit.kWh')}` : `${fmt(n, 0)} ${t('unit.Wh')}`);
+const HM = hours => { const h = Math.floor(hours), m = Math.round((hours - h) * 60); return `${h} ${t('unit.h')} ${m} ${t('unit.min')}`; };
+
+// Схема: S аккумуляторов в цепочке (слева направо), P цепочек (сверху вниз)
+function batScheme(S, P, uOne, ahOne, uSys) {
+  const W = 78, H = 46, GX = 26, GY = 40, X0 = 44, Y0 = 36;
+  const width = X0 * 2 + S * W + (S - 1) * GX, height = Y0 + P * H + (P - 1) * GY + 50;
+  const term = (x, y, plus) => `<rect x="${x - 5}" y="${y - 6}" width="10" height="6" class="bt-term"/><text x="${x + (plus ? 9 : -9)}" y="${y - 8}" class="bt-sign ${plus ? 'p' : 'm'}">${plus ? '+' : '−'}</text>`;
+  let g = '';
+  const rowY = r => Y0 + r * (H + GY);
+  for (let r = 0; r < P; r++) {
+    for (let k = 0; k < S; k++) {
+      const x = X0 + k * (W + GX), y = rowY(r);
+      g += `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="5" class="bt-body"/>
+        <text x="${x + W / 2}" y="${y + 20}" class="bt-txt">${fmt(uOne, 1)} ${t('unit.V')}</text>
+        <text x="${x + W / 2}" y="${y + 35}" class="bt-txt sm">${fmt(ahOne, 0)} ${t('unit.Ah')}</text>
+        ${term(x + 12, y, false)}${term(x + W - 12, y, true)}`;
+      // Последовательная перемычка: плюс этого → минус следующего
+      if (k < S - 1) g += `<path d="M${x + W - 12} ${y - 6}V${y - 16}H${x + W + GX + 12}V${y - 6}" class="bt-link"/>`;
+    }
+  }
+  const xm = X0 + 12, xp = X0 + (S - 1) * (W + GX) + W - 12;   // крайний минус и крайний плюс цепочки
+  const busM = X0 - 26, busP = xp + 38;
+  if (P > 1) {
+    // Параллельные шины: все минусы цепочек — слева, все плюсы — справа
+    for (let r = 0; r < P; r++) {
+      const y = rowY(r);
+      g += `<path d="M${xm} ${y - 6}V${y - 24}H${busM}" class="bt-neg"/><path d="M${xp} ${y - 6}V${y - 24}H${busP}" class="bt-pos"/>`;
+    }
+    g += `<path d="M${busM} ${rowY(0) - 24}V${rowY(P - 1) - 24}" class="bt-neg"/><path d="M${busP} ${rowY(0) - 24}V${rowY(P - 1) - 24}" class="bt-pos"/>`;
+  }
+  // Выводы на нагрузку «по диагонали»: плюс — у верхней цепочки, минус — у нижней
+  const yb = rowY(P - 1) + H + 34;
+  const plusX = P > 1 ? busP : xp, plusTop = P > 1 ? rowY(0) - 24 : rowY(0) - 6;
+  const minusX = P > 1 ? busM : xm, minusTop = P > 1 ? rowY(P - 1) - 24 : rowY(0) - 6;
+  g += `<path d="M${plusX} ${plusTop}H${plusX + 0.01}V${yb}" class="bt-pos out"/><path d="M${minusX} ${minusTop}V${yb}" class="bt-neg out"/>`;
+  g += `<text x="${plusX}" y="${yb + 15}" class="bt-out p">+ ${fmt(uSys, 1)} ${t('unit.V')}</text><text x="${minusX}" y="${yb + 15}" class="bt-out m">−</text>`;
+  return `<svg viewBox="0 0 ${width + 40} ${height + 12}" class="bt-svg" role="img" aria-label="${t('bat.scheme')}">${g}</svg>`;
+}
+
+function batError(key) {
+  clearView('bat-gauge');
+  setView('bat-scheme', () => { document.getElementById('bat-scheme').innerHTML = ''; });
+  showResult('bat-result', () => [t(key)], true);
+}
+
+function runBat() {
+  const f = batForm;
+  const type = f.elements.type.value, conn = f.elements.conn.value, B = BAT[type];
+  const uOne = readNumber(f, 'u'), ahOne = readNumber(f, 'ah'), n = Math.round(readNumber(f, 'n') || 0), load = readNumber(f, 'load') || 0;
+  f.querySelector('[data-show="sp"]').hidden = conn !== 'sp';
+  if (!uOne || !ahOne || n < 1) return batError('err.drop');
+  // S — сколько в одной последовательной цепочке, P — сколько цепочек параллельно
+  const S = conn === 's' ? n : conn === 'p' ? 1 : Math.round(readNumber(f, 's') || 1);
+  if (S < 1 || n % S !== 0) return batError('bat.err.sp');
+  const P = n / S;
+  const uSys = S * uOne, ah = P * ahOne, wh = uSys * ah, usable = wh * B.dod;   // напряжения складываются в цепочке, ёмкости — параллельно
+  const iMax = B.c * ah, iLoad = load / uSys;
+  const hours = load > 0 ? (usable * INV_EFF) / load : 0;
+  // Кабели и предохранитель — по току нагрузки (не больше макс. тока батареи)
+  const design = load > 0 ? Math.min(iLoad, iMax) : iMax;
+  const fuse = FUSES_DC.find(x => x >= 1.25 * design) || FUSES_DC[FUSES_DC.length - 1];
+  const k = IZ.E[2].findIndex(iz => iz >= fuse);
+  const cable = SECTIONS[k === -1 ? SECTIONS.length - 1 : k];
+
+  showResult('bat-result', () => [
+    given([`${n} × ${fmt(uOne, 1)} ${t('unit.V')} ${AH(ahOne)}`, t('bt.' + type), t('conn.' + conn) + (conn === 'sp' ? ` (${S}S${P}P)` : '')]),
+    big(t('bat.big'), `${fmt(uSys, 1)} ${t('unit.V')} · ${AH(ah)}`),
+    `${t('bat.res.wh')}: <b>${WH(wh)}</b> &nbsp; ${t('bat.res.use', { dod: fmt(B.dod * 100, 0) })}: <b>${WH(usable)}</b>`,
+    load > 0 ? `${t('bat.res.time', { p: W(load) })}: <b>${HM(hours)}</b> <span class="note">(${t('bat.eff')})</span>` : '',
+    `${t('bat.res.iload')}: <b>${A(iLoad)}</b> &nbsp; ${t('bat.res.imax')}: <b>${A(iMax)}</b>`,
+    `${t('bat.res.cable')}: <b>${fmt(cable, 1)} ${t('unit.mm2')}</b> &nbsp; ${t('bat.res.fuse')}: <b>${fmt(fuse, 1)} ${t('unit.A')} DC</b>`,
+    t('bat.res.charge', { v: V(uSys * B.charge), i: `${A(ah * B.ch[0])} – ${A(ah * B.ch[1])}` }),
+    `<span class="note">${S > 1 ? t('bat.tip.series') : ''} ${P > 1 ? t('bat.tip.par') : ''}</span>`,
+    P > 1 ? `<span class="note">${t('bat.tip.diag')}</span>` : '',
+    `<span class="note">${t('bat.tip.same')}</span>`,
+  ], iLoad > iMax);
+  setView('bat-scheme', () => { document.getElementById('bat-scheme').innerHTML = batScheme(S, P, uOne, ahOne, uSys); });
+  if (load > 0) {
+    loadGauge('bat-gauge', 'g.bat', (iLoad / iMax) * 100, v => {
+      f.elements.load.value = Math.round((Math.max(v, 1) / 100) * iMax * uSys);   // шкала меняет мощность нагрузки
+      runBat();
+    });
+  } else clearView('bat-gauge');
+}
+batForm.addEventListener('submit', e => e.preventDefault());
+batForm.elements.u.addEventListener('input', () => { batForm.elements.u.dataset.edited = '1'; });
+batForm.elements.type.addEventListener('change', () => {
+  if (!batForm.elements.u.dataset.edited) batForm.elements.u.value = BAT[batForm.elements.type.value].u;   // типичное напряжение
+});
+batForm.addEventListener('input', runBat);
+batForm.addEventListener('change', runBat);
+
+// ===================================================================
+// ЦВЕТОВОЙ КОД РЕЗИСТОРОВ — колёса с цветами → номинал; номинал → цвета
+// ===================================================================
+const RC = {   // цвет: [HEX, цифра, степень множителя, допуск %, ТКС ppm/K]
+  black: ['#111111', 0, 0, null, 250], brown: ['#7b4a2a', 1, 1, 1, 100], red: ['#e02424', 2, 2, 2, 50],
+  orange: ['#ff8a00', 3, 3, null, 15], yellow: ['#ffd400', 4, 4, null, 25], green: ['#1fa64a', 5, 5, 0.5, 20],
+  blue: ['#2f6fe0', 6, 6, 0.25, 10], violet: ['#8b3fd9', 7, 7, 0.1, 5], grey: ['#8a8a8a', 8, 8, 0.05, 1],
+  white: ['#f2f2f2', 9, 9, null, null], gold: ['#d4af37', null, -1, 5, null], silver: ['#c0c0c0', null, -2, 10, null],
+};
+const DIGITS = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey', 'white'];
+const BAND_SETS = {
+  d1: DIGITS.slice(1), d: DIGITS,                         // первая цифра не бывает чёрной
+  mul: [...DIGITS, 'gold', 'silver'],
+  tol: ['brown', 'red', 'green', 'blue', 'violet', 'grey', 'gold', 'silver'],
+  tc: ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey'],
+};
+const LAYOUT = { 4: ['d1', 'd', 'mul', 'tol'], 5: ['d1', 'd', 'd', 'mul', 'tol'], 6: ['d1', 'd', 'd', 'mul', 'tol', 'tc'] };
+let resBands = 4;
+let resSel = ['yellow', 'violet', 'red', 'gold'];          // 4,7 кОм ±5% — пример по умолчанию
+const ITEM_H = 44;
+
+// Подпись на элементе колеса: цифра, множитель, допуск или ТКС (одинаково на всех языках)
+function bandLabel(kind, c) {
+  const [, d, m, tol, tc] = RC[c];
+  if (kind === 'mul') return m >= 0 ? `×${['1', '10', '100', '1k', '10k', '100k', '1M', '10M', '100M', '1G'][m]}` : `×${m === -1 ? '0.1' : '0.01'}`;
+  if (kind === 'tol') return `±${tol}%`;
+  if (kind === 'tc') return `${tc}`;
+  return String(d);
+}
+// Номинал красиво: 4700 → «4,7 кОм»
+function ohms(v) {
+  const [k, p] = v >= 1e9 ? [1e9, 'unit.giga'] : v >= 1e6 ? [1e6, 'unit.mega'] : v >= 1e3 ? [1e3, 'unit.kilo'] : [1, null];
+  return `${fmt(v / k, 3)} ${p ? t(p) : ''}${t('unit.Ohm')}`;
+}
+
+function resRender() {
+  const kinds = LAYOUT[resBands];
+  const xs = resBands === 4 ? [58, 78, 98, 136] : resBands === 5 ? [54, 70, 86, 102, 136] : [50, 65, 80, 95, 125, 142];
+  document.getElementById('res-draw').innerHTML = `<svg viewBox="0 0 200 70" aria-hidden="true">
+      <path d="M0 35H40M160 35H200" class="rs-lead"/>
+      <rect x="38" y="14" width="124" height="42" rx="18" class="rs-body"/>
+      ${kinds.map((kind, n) => `<rect x="${xs[n]}" y="14" width="10" height="42" fill="${RC[resSel[n]][0]}" class="rs-band"/>`).join('')}
+    </svg>`;
+  const digits = kinds.map((k, n) => (k === 'd1' || k === 'd' ? RC[resSel[n]][1] : null)).filter(d => d !== null);
+  const value = Number(digits.join('')) * 10 ** RC[resSel[kinds.indexOf('mul')]][2];
+  const tol = RC[resSel[kinds.indexOf('tol')]][3];
+  const tcIdx = kinds.indexOf('tc');
+  showResult('res-result', () => [
+    big(t('res.value'), `${ohms(value)} ±${fmt(tol, 2)}%`),
+    t('res.range', { min: ohms(value * (1 - tol / 100)), max: ohms(value * (1 + tol / 100)) }),
+    tcIdx >= 0 ? `${t('res.tc')}: <b>${RC[resSel[tcIdx]][4]} ppm/K</b>` : '',
+    `<span class="note">${resSel.slice(0, kinds.length).map(c => t('rc.' + c)).join(' · ')}</span>`,
+  ]);
+}
+
+// Колёса: столбец на каждую полоску, внутри — прокручиваемый список цветов
+function resBuildWheels() {
+  const kinds = LAYOUT[resBands];
+  const box = document.getElementById('res-wheels');
+  box.style.setProperty('--n', kinds.length);
+  box.innerHTML = kinds.map((kind, n) => `
+    <div class="wheel">
+      <div class="wheel-head">${{ d1: '1', d: String(n + 1), mul: '×', tol: '±', tc: 'ppm' }[kind]}</div>
+      <div class="wheel-win">
+        <div class="wheel-list" data-n="${n}">
+          ${BAND_SETS[kind].map((c, i) => `<button type="button" class="wheel-item" data-i="${i}" style="--c:${RC[c][0]}" aria-label="${t('rc.' + c)}"><i></i>${bandLabel(kind, c)}</button>`).join('')}
+        </div>
+        <div class="wheel-sel"></div>
+      </div>
+    </div>`).join('');
+  box.querySelectorAll('.wheel-list').forEach(list => {
+    const n = Number(list.dataset.n), set = BAND_SETS[kinds[n]];
+    if (!set.includes(resSel[n])) resSel[n] = set[0];
+    let timer;
+    list.addEventListener('scroll', () => {
+      if (resSyncing) return;                                 // это мы сами ставим колесо на место
+      clearTimeout(timer);
+      timer = setTimeout(() => {                            // прокрутка закончилась — какой цвет в центре?
+        const i = Math.max(0, Math.min(set.length - 1, Math.round(list.scrollTop / ITEM_H)));
+        if (resSel[n] !== set[i]) { resSel[n] = set[i]; resRender(); }
+      }, 90);
+    });
+    list.addEventListener('click', e => {
+      const item = e.target.closest('.wheel-item');
+      if (item) list.scrollTo({ top: Number(item.dataset.i) * ITEM_H, behavior: REDUCED ? 'auto' : 'smooth' });
+    });
+  });
+  document.querySelectorAll('[data-bands]').forEach(b => b.setAttribute('aria-selected', Number(b.dataset.bands) === resBands));
+  resSync();
+  resRender();
+}
+
+// Ставит каждое колесо на выбранный цвет. Пока вкладка скрыта, прокрутка не работает —
+// поэтому вызываем это ещё и при открытии вкладки (в showScreen)
+let resSyncing = false;
+function resSync() {
+  resSyncing = true;
+  const kinds = LAYOUT[resBands];
+  document.querySelectorAll('#res-wheels .wheel-list').forEach(list => {
+    const n = Number(list.dataset.n);
+    list.scrollTop = BAND_SETS[kinds[n]].indexOf(resSel[n]) * ITEM_H;
+  });
+  setTimeout(() => { resSyncing = false; }, 120);
+}
+
+// Смена числа полос: переносим цифры, множитель и допуск в новую раскладку
+document.querySelectorAll('[data-bands]').forEach(b => b.addEventListener('click', () => {
+  const old = LAYOUT[resBands], nb = Number(b.dataset.bands), neu = LAYOUT[nb];
+  const digs = old.map((k, n) => (k === 'd1' || k === 'd' ? resSel[n] : null)).filter(Boolean);
+  const mul = resSel[old.indexOf('mul')], tol = resSel[old.indexOf('tol')], tc = old.includes('tc') ? resSel[old.indexOf('tc')] : 'brown';
+  const nd = neu.filter(k => k === 'd1' || k === 'd').length;
+  while (digs.length < nd) digs.push('black');
+  resSel = [...digs.slice(0, nd), mul, tol, ...(nb === 6 ? [tc] : [])];
+  resBands = nb;
+  resBuildWheels();
+}));
+
+// Номинал → цвета: «4.7k», «4k7», «470», «1M»
+document.getElementById('res-form').addEventListener('submit', e => {
+  e.preventDefault();
+  let text = e.target.elements.v.value.trim().toLowerCase().replace(',', '.').replace(/\s|ω|ом|ohm/g, '');
+  text = text.replace(/^(\d+)([rkmg])(\d+)$/, '$1.$3$2').replace(/r$/, '');      // 4k7 → 4.7k
+  const v = parseFloat(text) * ({ k: 1e3, m: 1e6, g: 1e9 }[text.slice(-1)] || 1);
+  const kinds = LAYOUT[resBands], nd = kinds.filter(k => k === 'd1' || k === 'd').length;
+  if (!(v > 0)) return showResult('res-result', () => [t('res.err')], true);
+  let exp = Math.floor(Math.log10(v) + 1e-9) - (nd - 1);
+  let mant = Math.round(v / 10 ** exp);
+  if (mant >= 10 ** nd) { mant /= 10; exp++; }
+  if (exp < -2 || exp > 9) return showResult('res-result', () => [t('res.err')], true);
+  const ds = String(mant).padStart(nd, '0').split('').map(d => DIGITS[Number(d)]);
+  if (ds[0] === 'black') return showResult('res-result', () => [t('res.err')], true);
+  kinds.forEach((k, n) => { if (k === 'd1' || k === 'd') resSel[n] = ds.shift(); });
+  resSel[kinds.indexOf('mul')] = exp >= 0 ? DIGITS[exp] : exp === -1 ? 'gold' : 'silver';
+  e.target.elements.v.value = '';
+  resBuildWheels();
+});
+resBuildWheels();
+views['res-wheels'] = resBuildWheels;     // при смене языка — перерисовать подписи
+
+// ===================================================================
 // ЗАПУСК
 // ===================================================================
 setLanguage(detectLanguage());
 showScreen(currentScreen());
 updateTable();
+runBat();

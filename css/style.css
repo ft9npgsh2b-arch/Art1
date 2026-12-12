@@ -534,3 +534,59 @@ label.check input { width: 20px; height: 20px; accent-color: var(--head); }
 @media (prefers-reduced-motion: reduce) {
   .menu.enter .card, .panel.enter, #zeus.flash, .wire-core i, .breaker-anim.tripped .b-spark { animation: none; }
 }
+
+/* ======================= ПЕРЕХОДЫ (мягче) ======================= */
+/* Уходящий экран быстро гаснет и чуть уменьшается */
+.menu.leave, .panel.leave { animation: screenOut .16s ease-in forwards; }
+@keyframes screenOut { to { opacity: 0; transform: scale(.985); } }
+/* Новый экран выезжает снизу из лёгкого размытия, неоновая полоска «прочерчивается» */
+.panel.enter { animation: screenIn .45s cubic-bezier(.2, .8, .2, 1) both; }
+.panel.enter::before { animation: lineIn .6s .1s ease-out both; }
+@keyframes screenIn { from { opacity: 0; transform: translateY(18px); filter: blur(5px); } 60% { filter: blur(0); } }
+@keyframes lineIn { from { width: 0; } }
+/* Заголовок сменяется мягко */
+#screen-title.swap { animation: titleIn .35s ease-out; }
+@keyframes titleIn { from { opacity: 0; transform: translateX(-10px); } }
+@media (prefers-reduced-motion: reduce) { .menu.leave, .panel.leave, .panel.enter, .panel.enter::before, #screen-title.swap { animation: none; } }
+
+/* ======================= АККУМУЛЯТОРЫ ======================= */
+.bat-scheme { overflow-x: auto; }
+.bt-svg { width: 100%; min-width: 300px; height: auto; display: block; }
+.bt-body { fill: var(--field); stroke: var(--cyan); stroke-width: 1.5; }
+.bt-term { fill: var(--muted); }
+.bt-txt { fill: var(--strong); font: 700 12px "JetBrains Mono", monospace; text-anchor: middle; }
+.bt-txt.sm { font-size: 10px; fill: var(--muted); }
+.bt-sign { font: 800 12px "Exo 2", sans-serif; text-anchor: middle; }
+.bt-sign.p, .bt-out.p { fill: #ff3d5e; }
+.bt-sign.m, .bt-out.m { fill: var(--strong); }
+.bt-link { fill: none; stroke: #ffb020; stroke-width: 3; }
+.bt-pos { fill: none; stroke: #ff3d5e; stroke-width: 3; }
+.bt-neg { fill: none; stroke: #9aa4b2; stroke-width: 3; }
+:root.light .bt-neg { stroke: #1e293b; }
+.bt-out { font: 700 12px "JetBrains Mono", monospace; text-anchor: middle; }
+
+/* ======================= РЕЗИСТОРЫ ======================= */
+.res-draw svg { width: 100%; max-width: 420px; height: auto; display: block; margin: 8px auto 12px; }
+.rs-lead { stroke: #b0b8c4; stroke-width: 4; }
+.rs-body { fill: #d9c49a; stroke: #8a7350; stroke-width: 1.5; }
+.rs-band { stroke: rgba(0, 0, 0, .25); stroke-width: .5; }
+.wheels { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.wheel-head { text-align: center; font: 700 .9rem var(--mono); color: var(--cyan); margin-bottom: 4px; }
+.wheel-win { position: relative; height: 132px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--field); }
+/* Список прокручивается и «прилипает» к элементам; отступы сверху/снизу — чтобы крайние могли встать в центр */
+.wheel-list { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; padding: 44px 0; scrollbar-width: none; }
+.wheel-list::-webkit-scrollbar { display: none; }
+.wheel-item {
+  display: flex; align-items: center; gap: 6px;
+  width: 100%; height: 44px; padding: 0 6px;
+  scroll-snap-align: center;
+  font: 600 .8rem var(--mono); color: var(--strong);
+  background: none; border: 0; cursor: pointer;
+}
+.wheel-item i { flex: none; width: 16px; height: 26px; border-radius: 3px; background: var(--c); border: 1px solid rgba(255, 255, 255, .3); }
+/* Рамка выбора по центру колеса */
+.wheel-sel { position: absolute; left: 2px; right: 2px; top: 44px; height: 44px; pointer-events: none; border: 2px solid var(--pink); border-radius: 6px; box-shadow: 0 0 calc(12px * var(--glow-k)) var(--pink); }
+.wheel-win::before, .wheel-win::after { content: ""; position: absolute; left: 0; right: 0; height: 44px; pointer-events: none; z-index: 1; }
+.wheel-win::before { top: 0; background: linear-gradient(var(--field), transparent); }
+.wheel-win::after { bottom: 0; background: linear-gradient(transparent, var(--field)); }
+@media (max-width: 600px) { .wheel-item { font-size: .7rem; gap: 3px; padding: 0 3px; } .wheel-item i { width: 10px; } }
