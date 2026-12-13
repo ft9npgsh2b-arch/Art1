@@ -820,30 +820,88 @@ resBuildWheels();
 views['res-wheels'] = resBuildWheels;     // при смене языка — перерисовать подписи
 
 // ===================================================================
-// УСТАНОВКА: инструкции по браузерам и кнопка «Установить»
+// УСТАНОВКА: одна кнопка «Установить ZEUS» и алгоритм для каждого браузера
 // ===================================================================
-// Определяем устройство и браузер, чтобы сразу открыть нужную инструкцию
-(() => {
+//  1) Уже установлено (открыто как приложение) → сообщаем.
+//  2) Chrome / Edge / Samsung Internet прислали событие beforeinstallprompt → показываем системное окно установки.
+//  3) Событие ещё не пришло → ждём до 3 секунд (браузер иногда присылает его не сразу).
+//  4) iPhone/iPad (Apple не разрешает сайтам устанавливаться самим) → подсказка со стрелкой на «Поделиться».
+//  5) Другие браузеры → подсказка, где в меню пункт «Установить».
+const install = (() => {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const os = ios ? (/CriOS|FxiOS|EdgiOS/.test(ua) ? 'ios-other' : 'ios')
+  const iosOther = ios && /CriOS|FxiOS|EdgiOS/.test(ua);          // Chrome/Firefox/Edge на iPhone
+  const ipad = ios && !/iPhone|iPod/.test(ua);
+  const os = ios ? (iosOther ? 'ios-other' : 'ios')
     : /SamsungBrowser/.test(ua) ? 'samsung' : /Android/.test(ua) ? (/Firefox/.test(ua) ? 'firefox' : 'android') : 'pc';
+  const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let promptEvent = null;
+  const waiters = [];
+
+  // Браузер готов установить приложение — запоминаем событие (оно приходит один раз)
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    promptEvent = e;
+    waiters.splice(0).forEach(fn => fn());
+  });
+  window.addEventListener('appinstalled', () => { promptEvent = null; refresh(); });
+
+  // Ждём событие не дольше ms миллисекунд
+  const waitForPrompt = ms => new Promise(resolve => {
+    if (promptEvent) return resolve(true);
+    const timer = setTimeout(() => resolve(false), ms);
+    waiters.push(() => { clearTimeout(timer); resolve(true); });
+  });
+
+  // Подсказка со стрелкой
+  const guide = document.getElementById('inst-guide');
+  function showGuide() {
+    const stepsKey = ios ? 'inst.g.ios' : 'inst.g.other';
+    document.getElementById('ig-steps').innerHTML = t(stepsKey);
+    document.getElementById('ig-why').innerHTML = ios ? t('inst.why') : '';
+    // Где кнопка «Поделиться»: у Safari на iPhone — внизу, на iPad и у Chrome на iPhone — вверху справа
+    guide.dataset.pos = !ios ? 'top' : ipad || iosOther ? 'top' : 'bottom';
+    guide.hidden = false;
+    guide.querySelector('.ig-close').focus();
+  }
+  guide.querySelector('.ig-close').addEventListener('click', () => { guide.hidden = true; });
+  guide.addEventListener('click', e => { if (e.target === guide) guide.hidden = true; });
+
+  // Главный алгоритм кнопки
+  async function run(btn) {
+    if (isInstalled()) { refresh(); return; }
+    if (!ios) {
+      if (!promptEvent) { btn.textContent = t('inst.wait'); await waitForPrompt(3000); btn.textContent = t('inst.btn'); }
+      if (promptEvent) {
+        promptEvent.prompt();                                   // системное окно «Установить приложение?»
+        const choice = await promptEvent.userChoice;
+        promptEvent = null;
+        if (choice.outcome === 'accepted') return refresh();
+        return;
+      }
+    }
+    showGuide();
+  }
+
+  // Показ: «уже установлено», баннер в меню, инструкция для своего браузера
+  function refresh() {
+    const done = isInstalled();
+    document.getElementById('inst-done').hidden = !done;
+    document.querySelectorAll('.inst-go').forEach(b => { b.hidden = done; });
+    let dismissed = false;
+    try { dismissed = localStorage.getItem('instBanner') === 'off'; } catch (e) { /* не страшно */ }
+    document.getElementById('inst-banner').hidden = done || dismissed;
+  }
+
+  document.querySelectorAll('.inst-go').forEach(b => b.addEventListener('click', () => run(b)));
+  document.querySelector('.inst-x').addEventListener('click', () => {
+    try { localStorage.setItem('instBanner', 'off'); } catch (e) { /* не страшно */ }
+    document.getElementById('inst-banner').hidden = true;
+  });
   const mine = document.querySelector(`.inst[data-os="${os}"]`);
   if (mine) { mine.open = true; mine.classList.add('mine'); }
-  // Уже установлено (открыто как приложение)?
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  document.getElementById('inst-done').hidden = !standalone;
-  // Chrome/Edge на Android и компьютере дают «настоящую» кнопку установки
-  const btn = document.getElementById('inst-btn');
-  let promptEvent = null;
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvent = e; btn.hidden = false; });
-  btn.addEventListener('click', async () => {
-    if (!promptEvent) return;
-    promptEvent.prompt();
-    await promptEvent.userChoice;
-    promptEvent = null; btn.hidden = true;
-  });
-  window.addEventListener('appinstalled', () => { btn.hidden = true; document.getElementById('inst-done').hidden = false; });
+  refresh();
+  return { refresh };
 })();
 
 // ===================================================================

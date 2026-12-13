@@ -6,7 +6,7 @@
   ВАЖНО: после изменения файлов сайта увеличьте номер версии ниже (zeus-v2, zeus-v3…),
   иначе у пользователей останется старая версия из кэша.
 */
-const CACHE = 'zeus-v2';
+const CACHE = 'zeus-v3';
 const FILES = [
   './', 'index.html', 'manifest.json',
   'css/style.css',

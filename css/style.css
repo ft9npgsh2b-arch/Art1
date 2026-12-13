@@ -635,3 +635,25 @@ label.check input { width: 20px; height: 20px; accent-color: var(--head); }
 .inst ol { margin: 0; padding: 0 16px 14px 36px; }
 .inst li { margin-bottom: 8px; }
 #inst-btn { margin: 4px 0 10px; }
+
+/* Баннер «Установите ZEUS» в меню */
+.inst-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--pink); background: color-mix(in srgb, var(--pink) 10%, var(--panel)); border-radius: 6px; color: var(--strong); }
+.inst-banner[hidden] { display: none; }
+.inst-banner span { flex: 1 1 180px; font-size: .92rem; }
+.inst-banner .inst-go { padding: 10px 16px; font: 800 .95rem "Exo 2", sans-serif; color: #021208; background: var(--head); border: 0; border-radius: 6px; cursor: pointer; box-shadow: 0 0 calc(14px * var(--glow-k)) var(--head); }
+.inst-x { width: 40px; height: 40px; background: none; border: 0; color: var(--muted); font-size: 1.4rem; cursor: pointer; }
+
+/* Подсказка установки со стрелкой */
+.inst-guide { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .72); animation: fadeIn .3s ease-out; }
+.inst-guide[hidden] { display: none; }
+.ig-box { width: min(380px, 100%); padding: 20px; background: var(--panel); border: 1px solid var(--cyan); border-radius: 10px; color: var(--text); }
+:root:not(.light) .ig-box { background: rgba(8, 10, 22, .97); }
+.ig-box h2 { margin: 0 0 10px; }
+.ig-box ol { padding-left: 22px; margin: 0 0 10px; }
+.ig-box li { margin-bottom: 10px; font-size: 1.05rem; }
+.ig-close { width: 100%; min-height: 48px; font: 800 1rem "Exo 2", sans-serif; color: #021208; background: var(--head); border: 0; border-radius: 6px; cursor: pointer; }
+.ig-arrow { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 3rem; color: var(--head); text-shadow: 0 0 16px var(--head); animation: bob 1s ease-in-out infinite; }
+.inst-guide[data-pos="top"] .ig-arrow { top: 10px; bottom: auto; left: auto; right: 22px; transform: rotate(180deg); animation-name: bobUp; }
+@keyframes bob { 50% { transform: translateX(-50%) translateY(10px); } }
+@keyframes bobUp { 50% { transform: rotate(180deg) translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .ig-arrow { animation: none; } }

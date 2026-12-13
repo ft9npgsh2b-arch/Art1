@@ -64,6 +64,11 @@
   <main class="container">
 
     <!-- ===================== МЕНЮ ===================== -->
+    <div id="inst-banner" class="inst-banner" hidden>
+      <span data-i18n="inst.banner"></span>
+      <button type="button" class="inst-go" data-i18n="inst.btn"></button>
+      <button type="button" class="inst-x" aria-label="×">×</button>
+    </div>
     <section id="p-menu" class="menu">
       <button class="card" data-tab="ohm"><span class="card-art"><svg><use href="#i-ohm"/></svg></span><b data-i18n="tab.ohm"></b><small data-i18n="tab.ohm.sub"></small></button>
       <button class="card" data-tab="load"><span class="card-art"><svg><use href="#i-load"/></svg></span><b data-i18n="tab.load"></b><small data-i18n="tab.load.sub"></small></button>
@@ -398,7 +403,7 @@
     <section id="p-inst" class="panel" hidden>
       <p class="hint" data-i18n="inst.hint"></p>
       <p id="inst-done" class="result" hidden data-i18n="inst.done"></p>
-      <div class="buttons"><button type="submit" id="inst-btn" hidden data-i18n="inst.btn"></button></div>
+      <div class="buttons"><button type="submit" id="inst-btn" class="inst-go" data-i18n="inst.btn"></button></div>
       <details class="inst" data-os="ios"><summary data-i18n="inst.ios"></summary><ol data-i18n="inst.ios.steps"></ol></details>
       <details class="inst" data-os="ios-other"><summary data-i18n="inst.iosc"></summary><ol data-i18n="inst.iosc.steps"></ol></details>
       <details class="inst" data-os="android"><summary data-i18n="inst.and"></summary><ol data-i18n="inst.and.steps"></ol></details>
@@ -433,6 +438,17 @@
         <button data-theme-set="light">☀ <span data-i18n="theme.light"></span></button>
       </div>
     </div>
+  </div>
+
+  <!-- ===== Подсказка установки (iPhone и браузеры без автоустановки) ===== -->
+  <div id="inst-guide" class="inst-guide" hidden role="dialog" aria-modal="true" aria-labelledby="ig-title">
+    <div class="ig-box">
+      <h2 id="ig-title" data-i18n="inst.btn"></h2>
+      <ol id="ig-steps"></ol>
+      <p class="hint small" id="ig-why"></p>
+      <button type="button" class="ig-close" data-i18n="inst.close"></button>
+    </div>
+    <div class="ig-arrow" aria-hidden="true">⬇</div>
   </div>
 
   <!-- ===== Первый вход: выбор языка ===== -->
