@@ -49,6 +49,7 @@
     <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="2.5" width="18" height="19" rx="2"/><path d="M3 8h18M3 15h18M7.5 8v7M12 8v7M16.5 8v7M6 18.5h4"/></symbol>
     <symbol id="i-bat" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="11" rx="2"/><path d="M22 10.5v4M5.5 12.5h4M7.5 10.5v4M12.5 12.5h4"/></symbol>
     <symbol id="i-res" viewBox="0 0 24 24"><path d="M.5 12h3.6M19.9 12h3.6"/><path d="M4.1 12c0-2.1 1.1-3.6 2.6-3.6h1.4c.9 0 1.3.7 2.1.7h3.6c.8 0 1.2-.7 2.1-.7h1.4c1.5 0 2.6 1.5 2.6 3.6s-1.1 3.6-2.6 3.6h-1.4c-.9 0-1.3-.7-2.1-.7h-3.6c-.8 0-1.2.7-2.1.7H6.7c-1.5 0-2.6-1.5-2.6-3.6z"/><path d="M7.2 8.5v7M9.7 9.1v5.8M14.3 9.1v5.8M17.2 8.5v7"/><path d="M6 10.3c.4-.5.9-.8 1.5-.8" stroke-width=".8"/></symbol>
+    <symbol id="i-inst" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 6.5v7.5M9 11l3 3 3-3M10 18.5h4"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/><circle cx="12" cy="12" r="7"/></symbol>
   </svg>
@@ -75,6 +76,7 @@
       <button class="card" data-tab="colors"><span class="card-art"><svg><use href="#i-colors"/></svg></span><b data-i18n="tab.colors"></b><small data-i18n="tab.colors.sub"></small></button>
       <button class="card" data-tab="res"><span class="card-art"><svg><use href="#i-res"/></svg></span><b data-i18n="tab.res"></b><small data-i18n="tab.res.sub"></small></button>
       <button class="card" data-tab="safety"><span class="card-art"><svg><use href="#i-safety"/></svg></span><b data-i18n="tab.safety"></b><small data-i18n="tab.safety.sub"></small></button>
+      <button class="card" data-tab="inst"><span class="card-art"><svg><use href="#i-inst"/></svg></span><b data-i18n="tab.inst"></b><small data-i18n="tab.inst.sub"></small></button>
     </section>
 
     <!-- ===================== 1. ЗАКОН ОМА ===================== -->
@@ -390,6 +392,20 @@
       <h3 data-i18n="safety.hpl"></h3>
       <ul class="rules"><li data-i18n="l1"></li><li data-i18n="l2"></li><li data-i18n="l3"></li><li data-i18n="l4"></li><li data-i18n="l5"></li></ul>
       <p class="warning" data-i18n="sos"></p>
+    </section>
+
+    <!-- ===================== УСТАНОВКА ===================== -->
+    <section id="p-inst" class="panel" hidden>
+      <p class="hint" data-i18n="inst.hint"></p>
+      <p id="inst-done" class="result" hidden data-i18n="inst.done"></p>
+      <div class="buttons"><button type="submit" id="inst-btn" hidden data-i18n="inst.btn"></button></div>
+      <details class="inst" data-os="ios"><summary data-i18n="inst.ios"></summary><ol data-i18n="inst.ios.steps"></ol></details>
+      <details class="inst" data-os="ios-other"><summary data-i18n="inst.iosc"></summary><ol data-i18n="inst.iosc.steps"></ol></details>
+      <details class="inst" data-os="android"><summary data-i18n="inst.and"></summary><ol data-i18n="inst.and.steps"></ol></details>
+      <details class="inst" data-os="samsung"><summary data-i18n="inst.sam"></summary><ol data-i18n="inst.sam.steps"></ol></details>
+      <details class="inst" data-os="firefox"><summary data-i18n="inst.ff"></summary><ol data-i18n="inst.ff.steps"></ol></details>
+      <details class="inst" data-os="pc"><summary data-i18n="inst.pc"></summary><ol data-i18n="inst.pc.steps"></ol></details>
+      <p class="warning" data-i18n="inst.note"></p>
     </section>
 
   </main>

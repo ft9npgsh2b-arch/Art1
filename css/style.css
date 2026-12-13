@@ -627,3 +627,11 @@ label.check input { width: 20px; height: 20px; accent-color: var(--head); }
 /* Логотип ZEUS */
 .welcome-brand { font: 800 2.4rem/1 "Exo 2", sans-serif; letter-spacing: .25em; padding-left: .25em; color: var(--strong); text-shadow: 0 0 calc(18px * var(--glow-k)) var(--cyan); margin-top: 6px; }
 .topbar h1[data-i18n="menu.title"] { letter-spacing: .25em; }
+
+/* ======================= УСТАНОВКА ======================= */
+.inst { margin-top: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+.inst summary { padding: 13px 14px; min-height: 48px; font-weight: 700; color: var(--strong); cursor: pointer; }
+.inst.mine { border-color: var(--pink); box-shadow: 0 0 calc(12px * var(--glow-k)) color-mix(in srgb, var(--pink) 50%, transparent); }
+.inst ol { margin: 0; padding: 0 16px 14px 36px; }
+.inst li { margin-bottom: 8px; }
+#inst-btn { margin: 4px 0 10px; }

@@ -12,7 +12,7 @@
 // ЭКРАНЫ: меню и инструменты
 // ===================================================================
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;   // «меньше движения» в настройках
-const TOOLS = ['ohm', 'load', 'fuse', 'cable', 'heat', 'drop', 'table', 'bat', 'colors', 'res', 'safety'];
+const TOOLS = ['ohm', 'load', 'fuse', 'cable', 'heat', 'drop', 'table', 'bat', 'colors', 'res', 'safety', 'inst'];
 const backBtn = document.getElementById('back');
 const titleEl = document.getElementById('screen-title');
 
@@ -818,6 +818,33 @@ document.getElementById('res-form').addEventListener('submit', e => {
 });
 resBuildWheels();
 views['res-wheels'] = resBuildWheels;     // при смене языка — перерисовать подписи
+
+// ===================================================================
+// УСТАНОВКА: инструкции по браузерам и кнопка «Установить»
+// ===================================================================
+// Определяем устройство и браузер, чтобы сразу открыть нужную инструкцию
+(() => {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const os = ios ? (/CriOS|FxiOS|EdgiOS/.test(ua) ? 'ios-other' : 'ios')
+    : /SamsungBrowser/.test(ua) ? 'samsung' : /Android/.test(ua) ? (/Firefox/.test(ua) ? 'firefox' : 'android') : 'pc';
+  const mine = document.querySelector(`.inst[data-os="${os}"]`);
+  if (mine) { mine.open = true; mine.classList.add('mine'); }
+  // Уже установлено (открыто как приложение)?
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  document.getElementById('inst-done').hidden = !standalone;
+  // Chrome/Edge на Android и компьютере дают «настоящую» кнопку установки
+  const btn = document.getElementById('inst-btn');
+  let promptEvent = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvent = e; btn.hidden = false; });
+  btn.addEventListener('click', async () => {
+    if (!promptEvent) return;
+    promptEvent.prompt();
+    await promptEvent.userChoice;
+    promptEvent = null; btn.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { btn.hidden = true; document.getElementById('inst-done').hidden = false; });
+})();
 
 // ===================================================================
 // ПЕРВЫЙ ВХОД: выбор языка. Если язык ещё не сохранён — показываем окно выбора
