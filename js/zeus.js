@@ -6,6 +6,10 @@
 */
 (() => {
   const svg = document.getElementById('zeus');
+  // Строим рисунок после заставки (или сразу, если заставки нет) — чтобы не тормозить анимацию молнии
+  const run = () => draw();
+  if (document.getElementById('intro')) window.addEventListener('introdone', run, { once: true }); else run();
+  function draw() {
   const out = [];
   const r1 = n => Math.round(n * 10) / 10;
   let seed = 11;
@@ -131,5 +135,6 @@
       setTimeout(flash, 7000 + Math.random() * 7000);   // следующая вспышка через 7–14 с
     };
     setTimeout(flash, 2500);
+  }
   }
 })();
