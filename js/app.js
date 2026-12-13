@@ -859,8 +859,6 @@ const install = (() => {
     const stepsKey = ios ? 'inst.g.ios' : 'inst.g.other';
     document.getElementById('ig-steps').innerHTML = t(stepsKey);
     document.getElementById('ig-why').innerHTML = ios ? t('inst.why') : '';
-    // Где кнопка «Поделиться»: у Safari на iPhone — внизу, на iPad и у Chrome на iPhone — вверху справа
-    guide.dataset.pos = !ios ? 'top' : ipad || iosOther ? 'top' : 'bottom';
     guide.hidden = false;
     guide.querySelector('.ig-close').focus();
   }

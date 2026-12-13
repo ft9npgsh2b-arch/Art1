@@ -652,8 +652,3 @@ label.check input { width: 20px; height: 20px; accent-color: var(--head); }
 .ig-box ol { padding-left: 22px; margin: 0 0 10px; }
 .ig-box li { margin-bottom: 10px; font-size: 1.05rem; }
 .ig-close { width: 100%; min-height: 48px; font: 800 1rem "Exo 2", sans-serif; color: #021208; background: var(--head); border: 0; border-radius: 6px; cursor: pointer; }
-.ig-arrow { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 3rem; color: var(--head); text-shadow: 0 0 16px var(--head); animation: bob 1s ease-in-out infinite; }
-.inst-guide[data-pos="top"] .ig-arrow { top: 10px; bottom: auto; left: auto; right: 22px; transform: rotate(180deg); animation-name: bobUp; }
-@keyframes bob { 50% { transform: translateX(-50%) translateY(10px); } }
-@keyframes bobUp { 50% { transform: rotate(180deg) translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { .ig-arrow { animation: none; } }
