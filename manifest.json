@@ -1,0 +1,16 @@
+{
+  "name": "ZEUS — калькуляторы для электриков",
+  "short_name": "ZEUS",
+  "description": "Калькуляторы для электриков: автомат, предохранитель, кабель, нагрев, потеря напряжения, аккумуляторы, резисторы.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#03040a",
+  "theme_color": "#03040a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
