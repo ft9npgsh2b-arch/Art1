@@ -1,0 +1,8 @@
+{
+  "appId": "app.zeus.electric",
+  "appName": "ZEUS",
+  "webDir": "www",
+  "backgroundColor": "#03040a",
+  "ios": { "contentInset": "always" },
+  "android": { "backgroundColor": "#03040a" }
+}

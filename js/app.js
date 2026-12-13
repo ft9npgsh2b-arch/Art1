@@ -325,36 +325,6 @@ document.querySelectorAll('.chips').forEach(group => group.addEventListener('cli
   form.requestSubmit();
 }));
 
-// Ток по мощности и обратно
-const phaseK = sys => (sys === 'ac3' ? Math.sqrt(3) : 1);
-const currentFromPower = (p, u, sys, cos) => p / (phaseK(sys) * u * (sys === 'dc' ? 1 : cos));
-const powerFromCurrent = (i, u, sys, cos) => i * phaseK(sys) * u * (sys === 'dc' ? 1 : cos);
-const loadedConductors = sys => (sys === 'ac3' ? 3 : 2);
-
-// ===================================================================
-// ДАННЫЕ
-// ===================================================================
-const BREAKERS = [6, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400];
-const FUSES_GG = [2, 4, 6, 10, 13, 16, 20, 25, 32, 35, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630];
-const FUSES_DC = [1, 2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, 200, 250, 300, 400, 500];
-// Iz, А (медь, ПВХ) по PN-HD 60364-5-52: C — стена/конструкция, E — лоток/воздух, D — труба в земле
-const SECTIONS = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
-const IZ = {
-  C: { 2: [19.5, 27, 36, 46, 63, 85, 112, 138, 168, 213, 258, 299, 344, 392, 461],
-       3: [17.5, 24, 32, 41, 57, 76, 96, 119, 144, 184, 223, 259, 299, 341, 403] },
-  E: { 2: [22, 30, 40, 51, 70, 94, 119, 148, 180, 232, 282, 328, 379, 434, 514],
-       3: [18.5, 25, 34, 43, 60, 80, 101, 126, 153, 196, 238, 276, 319, 364, 430] },
-  D: { 2: [22, 29, 37, 46, 60, 78, 99, 119, 140, 173, 204, 231, 261, 292, 336],
-       3: [18, 24, 30, 38, 50, 64, 82, 98, 116, 143, 169, 192, 217, 243, 280] },
-};
-const AMBIENT = { C: 30, E: 30, D: 20 };
-const AL_FACTOR = 0.78;
-const GAMMA = { cu: 56, al: 34 };
-const RHO20 = { cu: 0.0178, al: 0.0286 };
-const ALPHA = { cu: 0.00393, al: 0.00403 };
-const dropK = sys => (sys === 'ac3' ? Math.sqrt(3) : 2);
-const voltageDrop = (sys, l, i, s, mat, cos) => (dropK(sys) * l * i * (sys === 'dc' ? 1 : cos)) / (GAMMA[mat] * s);
-
 // ===================================================================
 // 1. ЗАКОН ОМА (без шкалы)
 // ===================================================================
@@ -466,19 +436,10 @@ updateFuseFields();
 //    Шкала: загрузка кабеля. По умолчанию запас «зелёный» (до 65%). Двигаем → другой запас и сечение.
 // ===================================================================
 function runCable(s) {
-  const rating = BREAKERS.find(b => b >= s.ib);                              // In ≥ IB
-  if (!rating) return showError('cable-result', 'err.big', 'cable-gauge'), false;
-  const table = IZ[s.method][loadedConductors(s.sys)];
-  const dropPct = k => (voltageDrop(s.sys, s.l, s.ib, SECTIONS[k], 'cu', 1) / s.u) * 100;
-  const kI = table.findIndex(iz => iz >= rating);                             // не перегреется: Iz ≥ In
-  const kD = SECTIONS.findIndex((_, k) => dropPct(k) <= s.L);                 // потеря ≤ L%
-  if (kI === -1 || kD === -1) return showError('cable-result', 'err.bigS', 'cable-gauge'), false;
-  const kMin = Math.max(kI, kD);
-  // Желаемая загрузка (запас): берём первое сечение не меньше минимального, где IB/Iz ≤ цели
-  let k = table.findIndex((iz, n) => n >= kMin && (s.ib / iz) * 100 <= s.target);
-  if (k === -1) k = table.length - 1;
-  const iz = table[k], percent = (s.ib / iz) * 100;
-
+  const c = cableSize(s);                                   // расчёт — в js/calc.js (его проверяют тесты)
+  if (c.error) return showError('cable-result', c.error, 'cable-gauge'), false;
+  const { rating, table, kI, kD, kMin, k, iz, percent } = c;
+  const dropPct = n => (voltageDrop(s.sys, s.l, s.ib, SECTIONS[n], 'cu', 1) / s.u) * 100;
   showResult('cable-result', () => [
     given([A(s.ib), V(s.u), M(s.l), SYS(s.sys), s.method]),
     big(t('big.cable'), MM2(SECTIONS[k])),
@@ -502,17 +463,8 @@ setupSystem(setupCalculator('cable-form', form => {
 // 5. НАГРЕВ КАБЕЛЯ (ПВХ до 70 °C)
 //    Шкала: температура жилы. Двигаем → ток, при котором будет такая температура.
 // ===================================================================
-const T_MAX = 70;
 function runHeat(s) {
-  const amb = AMBIENT[s.method], n = loadedConductors(s.sys);
-  const iz = IZ[s.method][n][SECTIONS.indexOf(s.s)] * (s.mat === 'al' ? AL_FACTOR : 1);
-  // При Iz жила греется от температуры среды до 70 °C; нагрев растёт как квадрат тока
-  const theta = amb + (T_MAX - amb) * (s.i / iz) ** 2;
-  const r = (RHO20[s.mat] / s.s) * (1 + ALPHA[s.mat] * (theta - 20));        // сопротивление 1 м жилы
-  const perMeter = n * s.i * s.i * r, total = perMeter * s.l;                   // P = n × I² × R
-  const dropPct = (voltageDrop(s.sys, s.l, s.i, s.s, s.mat, 1) / s.u) * 100;
-  const share = (total / powerFromCurrent(s.i, s.u, s.sys, 1)) * 100;           // доля потерь от передаваемой мощности
-
+  const { amb, iz, theta, perMeter, total, dropPct, share } = heatTemp(s);   // расчёт — в js/calc.js
   showResult('heat-result', () => [
     given([A(s.i), MM2(s.s), M(s.l), V(s.u), t('mat.' + s.mat), s.method, SYS(s.sys)]),
     big(t('heat.temp'), DEG(theta)),
@@ -630,14 +582,6 @@ document.getElementById('table-out').addEventListener('click', e => {
 // ===================================================================
 // Для каждого типа: напряжение одного (по умолчанию), глубина разряда, макс. ток (доля ёмкости C),
 // напряжение заряда относительно номинала и диапазон тока заряда (доли C)
-const BAT = {
-  agm: { u: 12, dod: 0.5, c: 0.3, charge: 14.4 / 12, ch: [0.1, 0.2] },
-  gel: { u: 12, dod: 0.5, c: 0.2, charge: 14.1 / 12, ch: [0.1, 0.2] },
-  wet: { u: 12, dod: 0.5, c: 0.2, charge: 14.4 / 12, ch: [0.1, 0.2] },
-  lfp: { u: 12.8, dod: 0.9, c: 1, charge: 14.4 / 12.8, ch: [0.2, 0.5] },
-  li:  { u: 3.7, dod: 0.8, c: 1, charge: 4.2 / 3.7, ch: [0.2, 0.5] },
-};
-const INV_EFF = 0.9;          // КПД инвертора / преобразователя
 const batForm = document.getElementById('bat-form');
 const AH = n => `${fmt(n, 0)} ${t('unit.Ah')}`;
 const WH = n => (n >= 1000 ? `${fmt(n / 1000, 2)} ${t('unit.kWh')}` : `${fmt(n, 0)} ${t('unit.Wh')}`);
@@ -721,19 +665,9 @@ function runBat() {
   const uOne = readNumber(f, 'u'), ahOne = readNumber(f, 'ah'), n = Math.round(readNumber(f, 'n') || 0), load = readNumber(f, 'load') || 0;
   f.querySelector('[data-show="sp"]').hidden = conn !== 'sp';
   if (!uOne || !ahOne || n < 1) return batError('err.drop');
-  // S — сколько в одной последовательной цепочке, P — сколько цепочек параллельно
-  const S = conn === 's' ? n : conn === 'p' ? 1 : Math.round(readNumber(f, 's') || 1);
-  if (S < 1 || n % S !== 0) return batError('bat.err.sp');
-  const P = n / S;
-  const uSys = S * uOne, ah = P * ahOne, wh = uSys * ah, usable = wh * B.dod;   // напряжения складываются в цепочке, ёмкости — параллельно
-  const iMax = B.c * ah, iLoad = load / uSys;
-  const hours = load > 0 ? (usable * INV_EFF) / load : 0;
-  // Кабели и предохранитель — по току нагрузки (не больше макс. тока батареи)
-  const design = load > 0 ? Math.min(iLoad, iMax) : iMax;
-  const fuse = FUSES_DC.find(x => x >= 1.25 * design) || FUSES_DC[FUSES_DC.length - 1];
-  const k = IZ.E[2].findIndex(iz => iz >= fuse);
-  const cable = SECTIONS[k === -1 ? SECTIONS.length - 1 : k];
-
+  const bank = batteryBank({ type, uOne, ahOne, n, conn, s: readNumber(f, 's'), load });   // расчёт — в js/calc.js
+  if (bank.error) return batError(bank.error);
+  const { S, P, uSys, ah, wh, usable, iMax, iLoad, hours, fuse, cable } = bank;
   showResult('bat-result', () => [
     given([`${n} × ${fmt(uOne, 1)} ${t('unit.V')} ${AH(ahOne)}`, t('bt.' + type), t('conn.' + conn) + (conn === 'sp' ? ` (${S}S${P}P)` : '')]),
     big(t('bat.big'), `${fmt(uSys, 1)} ${t('unit.V')} · ${AH(ah)}`),
@@ -759,13 +693,6 @@ batForm.addEventListener('change', runBat);
 // ===================================================================
 // ЦВЕТОВОЙ КОД РЕЗИСТОРОВ — колёса с цветами → номинал; номинал → цвета
 // ===================================================================
-const RC = {   // цвет: [HEX, цифра, степень множителя, допуск %, ТКС ppm/K]
-  black: ['#111111', 0, 0, null, 250], brown: ['#7b4a2a', 1, 1, 1, 100], red: ['#e02424', 2, 2, 2, 50],
-  orange: ['#ff8a00', 3, 3, null, 15], yellow: ['#ffd400', 4, 4, null, 25], green: ['#1fa64a', 5, 5, 0.5, 20],
-  blue: ['#2f6fe0', 6, 6, 0.25, 10], violet: ['#8b3fd9', 7, 7, 0.1, 5], grey: ['#8a8a8a', 8, 8, 0.05, 1],
-  white: ['#f2f2f2', 9, 9, null, null], gold: ['#d4af37', null, -1, 5, null], silver: ['#c0c0c0', null, -2, 10, null],
-};
-const DIGITS = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey', 'white'];
 const BAND_SETS = {
   d1: DIGITS.slice(1), d: DIGITS,                         // первая цифра не бывает чёрной
   mul: [...DIGITS, 'gold', 'silver'],
@@ -802,9 +729,9 @@ function resRender() {
       ${kinds.map((kind, n) => `<rect x="${xs[n]}" y="${n === 0 || n === kinds.length - 1 ? 14 : 18}" width="9" height="${n === 0 || n === kinds.length - 1 ? 42 : 34}" fill="${RC[resSel[n]][0]}" class="rs-band"/>`).join('')}
       <path d="M44 22c3-3 6-4 10-4M140 18h6" class="rs-shine"/>
     </svg>`;
-  const digits = kinds.map((k, n) => (k === 'd1' || k === 'd' ? RC[resSel[n]][1] : null)).filter(d => d !== null);
-  const value = Number(digits.join('')) * 10 ** RC[resSel[kinds.indexOf('mul')]][2];
-  const tol = RC[resSel[kinds.indexOf('tol')]][3];
+  const { value, tol } = resistorValue(
+    kinds.map((k, n) => (k === 'd1' || k === 'd' ? resSel[n] : null)).filter(Boolean),
+    resSel[kinds.indexOf('mul')], resSel[kinds.indexOf('tol')]);   // расчёт — в js/calc.js
   const tcIdx = kinds.indexOf('tc');
   showResult('res-result', () => [
     big(t('res.value'), `${ohms(value)} ±${fmt(tol, 2)}%`),
@@ -879,19 +806,13 @@ document.querySelectorAll('[data-bands]').forEach(b => b.addEventListener('click
 // Номинал → цвета: «4.7k», «4k7», «470», «1M»
 document.getElementById('res-form').addEventListener('submit', e => {
   e.preventDefault();
-  let text = e.target.elements.v.value.trim().toLowerCase().replace(',', '.').replace(/\s|ω|ом|ohm/g, '');
-  text = text.replace(/^(\d+)([rkmg])(\d+)$/, '$1.$3$2').replace(/r$/, '');      // 4k7 → 4.7k
-  const v = parseFloat(text) * ({ k: 1e3, m: 1e6, g: 1e9 }[text.slice(-1)] || 1);
+  const text = e.target.elements.v.value;
   const kinds = LAYOUT[resBands], nd = kinds.filter(k => k === 'd1' || k === 'd').length;
-  if (!(v > 0)) return showResult('res-result', () => [t('res.err')], true);
-  let exp = Math.floor(Math.log10(v) + 1e-9) - (nd - 1);
-  let mant = Math.round(v / 10 ** exp);
-  if (mant >= 10 ** nd) { mant /= 10; exp++; }
-  if (exp < -2 || exp > 9) return showResult('res-result', () => [t('res.err')], true);
-  const ds = String(mant).padStart(nd, '0').split('').map(d => DIGITS[Number(d)]);
-  if (ds[0] === 'black') return showResult('res-result', () => [t('res.err')], true);
+  const found = colorsForValue(parseOhms(text), nd);        // расчёт — в js/calc.js
+  if (!found) return showResult('res-result', () => [t('res.err')], true);
+  const ds = [...found.digits];
   kinds.forEach((k, n) => { if (k === 'd1' || k === 'd') resSel[n] = ds.shift(); });
-  resSel[kinds.indexOf('mul')] = exp >= 0 ? DIGITS[exp] : exp === -1 ? 'gold' : 'silver';
+  resSel[kinds.indexOf('mul')] = found.mul;
   e.target.elements.v.value = '';
   resBuildWheels();
 });
@@ -922,3 +843,8 @@ setLanguage(detectLanguage());
 showScreen(currentScreen());
 updateTable();
 runBat();
+
+// PWA: регистрируем service worker (работает только на настоящем сайте https, например GitHub Pages)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* здесь недоступно — сайт работает как обычно */ });
+}

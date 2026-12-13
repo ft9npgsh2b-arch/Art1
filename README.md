@@ -23,13 +23,32 @@ index.html     — разметка: меню, экраны инструмент
 css/style.css  — оформление (неон, киберпанк)
 js/i18n.js     — переводы на 5 языков
 js/bg.js       — живой фон: греческий меандр с переливающимися линиями
-js/app.js      — вкладки, шкалы и все калькуляторы
+js/calc.js     — все формулы и таблицы (их проверяют тесты)
+js/app.js      — экраны, шкалы, вывод результатов
 ```
 
 Откройте `index.html` в браузере — сервер не нужен.
 
-## Те же расчёты на Python и C++
+## Те же расчёты на Python, C++ и Swift
 ```
 python/electric.py   — консольный калькулятор: python3 python/electric.py
 cpp/electric.cpp     — то же на C++: g++ -std=c++17 -o electric cpp/electric.cpp && ./electric
+swift/ZEUS.swift     — то же на Swift (Mac): swift swift/ZEUS.swift
 ```
+
+## Тесты формул
+Все формулы сайта лежат в `js/calc.js`, тесты — в `tests/calc.test.js`.
+```
+npm test
+```
+
+## Приложение на телефон (PWA)
+`manifest.json` + `sw.js` + `icons/`: на сайте с https (GitHub Pages) ZEUS устанавливается на телефон
+(iPhone: Safari → «Поделиться» → «На экран Домой») и работает без интернета.
+После изменения файлов увеличьте версию кэша в `sw.js` (`zeus-v1` → `zeus-v2`).
+
+## Приложения iOS и Android (Capacitor)
+Папки `ios/` и `android/` — проекты приложений. Нужен компьютер:
+- **iOS** — Mac с Xcode: `npm install`, затем `npm run ios` (откроется Xcode → Run).
+- **Android** — Android Studio: `npm install`, затем `npm run android`.
+`npm run build` копирует сайт в `www/`, оттуда Capacitor упаковывает его в приложение.
