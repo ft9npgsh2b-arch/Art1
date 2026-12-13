@@ -3,14 +3,14 @@
   При первом открытии сохраняет файлы сайта в память телефона (кэш),
   потом отдаёт их оттуда, даже если интернета нет.
 
-  ВАЖНО: после изменения файлов сайта увеличьте номер версии ниже (zeus-v2, zeus-v4…),
+  ВАЖНО: после изменения файлов сайта увеличьте номер версии ниже (zeus-v2, zeus-v5…),
   иначе у пользователей останется старая версия из кэша.
 */
-const CACHE = 'zeus-v4';
+const CACHE = 'zeus-v5';
 const FILES = [
   './', 'index.html', 'manifest.json',
   'css/style.css',
-  'js/calc.js', 'js/i18n.js', 'js/bg.js', 'js/zeus.js', 'js/app.js',
+  'js/intro.js', 'js/calc.js', 'js/i18n.js', 'js/bg.js', 'js/zeus.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

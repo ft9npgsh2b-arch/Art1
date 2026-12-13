@@ -30,6 +30,12 @@
   <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
 </head>
 <body>
+  <!-- Заставка при каждом входе: молния, вспышка, мерцающая надпись ZEUS (js/intro.js) -->
+  <div id="intro" aria-hidden="true">
+    <svg class="i-bolt"><defs><filter id="i-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs></svg>
+    <div class="i-flash"></div>
+    <div class="i-text">ZEUS</div>
+  </div>
 
   <canvas id="bg" aria-hidden="true"></canvas>
   <!-- Рисунок Зевса (линии) — его рисует js/zeus.js -->
@@ -467,6 +473,7 @@
     </div>
   </div>
 
+  <script src="js/intro.js"></script>
   <script src="js/calc.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/bg.js"></script>
